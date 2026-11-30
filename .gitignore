@@ -167,3 +167,6 @@ __pycache__/
 
 # VSCode extension build artifacts
 tools/extensions/vscode/**/*.vsix
+
+# Swift Package Manager のビルドキャッシュ（swift build の生成物）
+.build/
