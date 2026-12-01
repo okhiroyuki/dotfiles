@@ -5,7 +5,7 @@ node = "26.14.0"
 pnpm = "12.23.0"
 python = "3.15.2"
 # lint/フック系ツール。CI・ローカル・gitフックが同じバージョンを共有する。
-dprint = "0.66.0"
+dprint = "0.66.1"
 shellcheck = "0.11.0"
 actionlint = "1"
 yamllint = "1"
