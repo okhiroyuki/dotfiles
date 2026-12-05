@@ -146,5 +146,10 @@
       "git diff*--no-index*": "deny"
     }
   },
-  "shell": "zsh"
+  "shell": "zsh",
+  "agents": {
+    "title": {
+      "model": "opencode-go/glm-5.3-flash"
+    }
+  }
 }
