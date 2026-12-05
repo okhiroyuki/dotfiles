@@ -37,7 +37,7 @@ if command -v jq >/dev/null 2>&1 && [ -f "$settings_file" ]; then
   # extraKnownMarketplaces から引く（未登録なら marketplace add を省略して install だけ試す）。
   while IFS= read -r plugin_ref; do
     [ -n "$plugin_ref" ] || continue
-    if printf '%s\n' "$installed_plugins" | grep -q "$plugin_ref"; then
+    if grep -q "$plugin_ref" <<< "$installed_plugins"; then
       continue
     fi
     marketplace_name="${plugin_ref##*@}"
