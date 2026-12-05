@@ -1,0 +1,23 @@
+{
+  "skill_name": "grove-search",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "大規模MoEモデル向けの推論エンジンを、ベンチマーク値つきで全部洗って",
+      "expected_output": "grove-searchに従い、探索ルートを立てて検索役サブエージェントを並列起動し、台帳と出典つきのreport.mdを作る（単発の検索で終わらせない）",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "ローカルLLM推論基盤の直近6か月の動きをディープリサーチして",
+      "expected_output": "grove-searchに従い、対象期間と成功の条件をbriefに立て、周を回して鮮度確認の周を挟み、主張に出典を付けたレポートを返す",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Pythonのzip関数の引数を教えて",
+      "expected_output": "grove-searchを起動せず、1回の検索か知識で答える",
+      "files": []
+    }
+  ]
+}
