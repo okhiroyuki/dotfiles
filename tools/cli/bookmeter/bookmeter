@@ -413,15 +413,41 @@ def booklog_search(author, pages=1, sleep_interval=0.5):
     return out
 
 
+def amazon_isbn(book):
+    """bookmeterのbookオブジェクトからISBN-10を取り出す(amazon_urlsのdpパス)。
+    書籍以外のASINや取得不能時はNone。"""
+    urls = book.get("amazon_urls") or {}
+    m = re.search(r"/dp/([0-9A-Z]+)$", urls.get("registration") or "")
+    return m.group(1) if m else None
+
+
+def shelf_isbns(books):
+    """本棚にある本のISBN-10集合（既読照合に使う）。"""
+    out = set()
+    for rec in books:
+        isbn = amazon_isbn(rec.get("book") or {})
+        if isbn:
+            out.add(isbn)
+    return out
+
+
+def booklog_isbn(link):
+    """ブクログのitemリンク(/item/1/{ISBN-10})からISBN-10を取り出す。"""
+    m = re.search(r"/item/1/([0-9]{9}[0-9X])$", link or "")
+    return m.group(1) if m else None
+
+
 def new_books_for_authors(books, authors, lookback, pages=1, sleep_interval=0.5,
                           type_filter=None):
     """authors([{author, records}])それぞれの、直近lookbackヶ月以内の刊行物を返す。
 
     type_filterを指定するとタイトルに含まれる書籍だけに絞る
     （例: "文庫" で文庫版のみ。フォーマット区分はタイトル末尾の括弧に基づく）。
+    既読判定はISBN照合を優先し、ISBNが取れない場合のみタイトル正規化の部分一致。
     """
     cutoff = months_ago(lookback).isoformat()
     shelf = shelf_titles(books)
+    isbns = shelf_isbns(books)
     rows = []
     for e in authors:
         for v in booklog_search(e["author"], pages=pages, sleep_interval=sleep_interval):
@@ -429,8 +455,11 @@ def new_books_for_authors(books, authors, lookback, pages=1, sleep_interval=0.5,
                 continue
             if type_filter and type_filter not in v["title"]:
                 continue
+            isbn = booklog_isbn(v["link"])
             key = normalize_title(v["title"])
-            read = any(key and (key in t or t in key) for t in shelf)
+            read = (isbn in isbns if isbn else False) or any(
+                key in t or t in key for t in shelf
+            )
             rows.append(
                 {
                     "author": e["author"],
@@ -438,6 +467,7 @@ def new_books_for_authors(books, authors, lookback, pages=1, sleep_interval=0.5,
                     "published": v["published"],
                     "title": v["title"],
                     "link": v["link"],
+                    "isbn": isbn,
                     "read": read,
                 }
             )

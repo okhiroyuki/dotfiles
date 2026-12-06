@@ -255,5 +255,34 @@ class NewBooksTest(unittest.TestCase):
         self.assertEqual([r["title"] for r in rows], ["風に立つ (中公文庫)"])
 
 
+class IsbnTest(unittest.TestCase):
+    def test_amazon_isbn_from_book(self):
+        rec = book_rec()
+        rec["book"]["amazon_urls"] = {"registration": "https://www.amazon.co.jp/dp/4101069719"}
+        self.assertEqual(bm.amazon_isbn(rec["book"]), "4101069719")
+        self.assertIsNone(bm.amazon_isbn(book_rec()["book"]))  # amazon_urlsなし
+
+    def test_booklog_isbn_from_link(self):
+        self.assertEqual(bm.booklog_isbn("https://booklog.jp/item/1/4122078504"), "4122078504")
+        self.assertEqual(bm.booklog_isbn("https://booklog.jp/item/1/410106971X"), "410106971X")
+        self.assertIsNone(bm.booklog_isbn("https://booklog.jp/item/1/41010697"))
+
+
+class ReadMatchTest(unittest.TestCase):
+    def test_read_by_isbn_even_with_edition_suffix(self):
+        # 本棚のレコードはAmazon ISBNで照合され、帯番号の有無に左右されない
+        books = [book_rec(id=1, title="風に立つ", book_page=100)]
+        books[0]["book"]["amazon_urls"] = {"registration": "https://www.amazon.co.jp/dp/4122078504"}
+        authors = [{"author": "柚月裕子", "records": 1}]
+        orig = bm.get_html
+        bm.get_html = lambda url: BOOKLOG_FIXTURE  # link = /item/1/4122078504
+        try:
+            rows = bm.new_books_for_authors(books, authors, lookback=24)
+        finally:
+            bm.get_html = orig
+        self.assertEqual(rows[0]["read"], True)
+        self.assertEqual(rows[0]["isbn"], "4122078504")
+
+
 if __name__ == "__main__":
     unittest.main()
