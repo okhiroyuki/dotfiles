@@ -1,6 +1,6 @@
 ---
 name: renovate-pr-triage
-description: 自分のGitHubアカウントの全アクティブリポジトリを巡回し、Renovateが作成したオープンPRのマージ可否をCI状態から判定してマージ、CI失敗しているものは原因を分析して解消し、Dependency Dashboardの承認待ち（メジャー更新など）を確認する。依存更新PRをまとめて処理したいときに `/renovate-pr-triage` で起動する。単一PRのコードレビューや、Renovate以外のPR処理には使わない。
+description: 自分のGitHubアカウントの全アクティブリポジトリを巡回し、Renovateが作成したオープンPRのマージ可否をCI状態から判定してマージ、CI失敗しているものは原因を分析して解消し、Dependency Dashboardの承認待ち（メジャー更新など）を確認する。依存更新PRをまとめて処理したいときに `@renovate-pr-triage` で起動する。単一PRのコードレビューや、Renovate以外のPR処理には使わない。
 model: opus
 argument-hint: [
   対象リポジトリ名（省略時は非アーカイブ全リポジトリ）,
