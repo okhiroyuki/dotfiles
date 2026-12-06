@@ -1,5 +1,6 @@
 {
   "skill_name": "use-case-writer",
+  "notes": "baseline 実行時は、baseline 側のプロンプトに「スキル機能を使わない・SKILL.md を読み込まない・スキルの作法を参照しない」制約を MUST で明記すること。OpenCode の subagent（agent: general）は利用可能なスキルを自動読み込みするため、制約が無い baseline はスキルあり側と同一規律になり比較が無効になる（2026-12-06 に実験で確認）。判定は expectations への pass/fail を基本にし、baseline 差分は補助情報とする。",
   "evals": [
     {
       "id": 1,
