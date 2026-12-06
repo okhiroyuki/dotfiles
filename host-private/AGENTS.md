@@ -33,10 +33,26 @@
     見に行き `@opencode/plugin` が見つからなくなるため
 - opencode.jsonc の permission キーは、プラグインが登録するツールID(`tool: { <キー>: ... }` のキー)と完全一致させる
 - 設定変更は起動時にロードされるため、反映には opencode 自体の再起動が必要
+- 本体は standalone インストール(`~/.opencode/bin`、brew には入れない)。更新は次の 3 手順セット:
+  1. `opencode upgrade`
+  2. `opencode service restart`(常駐サービスは再起動まで旧バージョンのまま。実行中セッションが
+     中断されるため、セッションを閉じたあとに実行する)
+  3. `cd ~/.config/opencode && npm install`(`@opencode/plugin` を本体バージョンに合わせる)
+- 版ずれチェックは毎日 9:00 の「OpenCode 版ずれチェック」automation(shell action、
+  `scripts/check-opencode-drift.sh`)が担う。本体・サービス・runtime plugin の版がずれた、または
+  取得できないとき macOS 通知+非ゼロ終了で履歴に残る。更新・restart の自動実行はしない
+- Desktop は brew cask(`opencode-desktop`)。アプリ内で自動更新されるため brew upgrade での管理は不要
+- automation の定義は `host-private/config/opencode/automations.json` で管理する。実体は opencode の
+  DB にあるため、反映・新マシン構築時は `scripts/opencode-automations-sync.sh` を実行する
+  - prompt の宛先は subagent 指定にする(ses_ ID はマシン固有。親セッション
+    「opencode-automations-parent」は同期スクリプトが自動で確保する)
+  - shell action は作成時にセッションでの承認が必要(HTTP からの無人作成は不可)
+  - 定義を変えた場合は既存 automation を削除してから同期を再実行する
+  - 「changedetection-stack 更新」automation は当該リポジトリの管轄で、automations.json には含めない
 - 新マシン構築時は `~/.config/opencode` に package.json(依存: `@opencode/plugin`)を作成し
-  `npm install` を実行する。バージョンは brew でインストールした opencode に合わせる
+  `npm install` を実行する。バージョンは `opencode --version` に合わせる
 - `mise.toml` の `@opencode/plugin` の pin は renovate が自動更新する(okhiroyuki/renovate-config)。
-  runtime 側(`~/.config/opencode`)は本体更新後に `npm install` で手動合わせする
+  runtime 側(`~/.config/opencode`)は本体更新の 3 手順セットの中で `npm install` により合わせる
 - crit は private 専用。`crit install opencode` の出力を `config/opencode/commands/crit.md` に
   vendoring する（更新は一時dirで `crit install opencode` を実行し差分を反映、その後 dprint fmt）。
   CLIリファレンススキルは `agents/skills/crit-cli/`（`~/.agents/skills` に展開）。

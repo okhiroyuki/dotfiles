@@ -1,0 +1,19 @@
+[
+  {
+    "name": "OpenCode 版ずれチェック（毎日9:00）",
+    "trigger": { "type": "cron", "cron": "0 9 * * *", "tz": "Asia/Tokyo" },
+    "action": {
+      "type": "shell",
+      "command": "/Users/okhiroyuki/dotfiles/scripts/check-opencode-drift.sh"
+    }
+  },
+  {
+    "name": "Renovate PR 巡回（毎週土曜9:00）",
+    "trigger": { "type": "cron", "cron": "0 9 * * 6", "tz": "Asia/Tokyo" },
+    "action": {
+      "type": "prompt",
+      "prompt": "Renovate PRの巡回・マージ・エラー解消を実行して、最後に日本語で区分け報告してください。\n\n## 手順（gh CLI認証済み前提）\n\n1. 対象リポジトリ列挙: gh repo list okhiroyuki --no-archived --limit 200 --json name --jq '.[].name'\n2. 各リポジトリのオープンPRを取得し、author.login==\"app/renovate\" のものだけを対象にする（ghの--authorはbotに効かないのでjq側で判定）\n3. CI確認: gh pr checks --repo <owner>/<repo> <num>。CWDがgitリポジトリでないと失敗するため、スクラッチパッドに git init したダミーリポジトリを作ってそこで実行する。pass/failを全PR分確認\n4. マージ候補判定: mergeable=MERGEABLE かつ mergeStateStatus=CLEAN かつCI pass（「no checks reported」もCI要件なしとみなして候補）。skipping状態のチェックはpass扱い\n5. マージ方式確認: gh repo view --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed。既定はマージコミット（gh pr merge --merge）。squashは使わない\n6. マージ直後の兄弟PRは一時的に「merge conflicts」やmergeable=UNKNOWNを返すことがある。15〜30秒待って再試行する。それでもダメならクローンして git merge origin/main --no-ff で実際にコンフリクトがあるか確認してから手を打つ\n7. CI失敗PRの解消: 失敗ログ（gh run view --job <id> --log-failed）から原因を特定する。\n   - linterメジャー更新が既存コードへ新規指摘（例: shellcheck 0.12.0のSC2337）をした場合は、最小修正をPRブランチにpush（コミットメッセージは日本語・50文字以内・プレフィックス付き、pushはSSHリモート）し、CI passを確認してマージ\n   - Nodeエンジン非互換なら親PR（Node更新）を先にマージしてupdate-branch\n   - lock file maintenanceのコンフリクトでlock再生成後の差分ゼロなら空PRとしてクローズ（--commentで理由を添える）\n   - それ以外で判断に迷うものはマージせず原因を添えて報告\n8. Dependency Dashboard確認: 各リポジトリでタイトルが「Dependency Dashboard」かつauthorがapp/renovateのissueを探し、本文に「Pending Approval」セクションがあれば承認待ち滞留として報告（Awaiting Scheduleは停止ではない）\n\n## 報告形式\n\n「マージ済み / エラー解消 / 未解消（原因付き）/ 承認待ち / PRなし（変化なし）」に区分し、PR番号と対象依存を一覧で報告する。1件も対象PRが無いときはその旨を短く報告する。\n\n## 禁止\n\n- main/master以外の対象で勝手なforce push・リセットはしない\n- CI passでないものをマージしない\n- 失敗PRを放置しない（解消または報告のどちらかで終える）",
+      "to": { "subagent": "general" }
+    }
+  }
+]
