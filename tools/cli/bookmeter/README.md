@@ -41,10 +41,11 @@ $ bookmeter new --months 6 --lookback 24   # 期間を調整
 $ bookmeter new --authors 50 --pages 2     # 著者数・ページ数を増やす
 $ bookmeter new --unread            # 既読(同一著作)を除外して新しい著作だけ
 $ bookmeter new --unread --type 文庫       # 文庫版のみ
+$ bookmeter new --all               # これまで読んだ全著者を対象（509人で約5〜6分）
 $ bookmeter new --format json       # 機械可読
 ```
 
-出力は著者別グループで、各著者の読了履歴(最新5件)と新刊がセットで出る:
+出力は著者別グループで、各著者の読了履歴(最新5件・URLつき)と新刊がセットで出る:
 
 ```text
 ■ 垣根 涼介（読了: 「極楽征夷大将軍 下 (文春文庫 か 30-7)」2026-11-03、…）
