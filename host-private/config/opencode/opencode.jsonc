@@ -153,6 +153,14 @@
         "type": "local",
         "command": ["1password-mcp"],
         "enabled": true
+      },
+      "changedetection": {
+        "type": "remote",
+        "url": "http://localhost:5050/mcp/v1",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:CDIO_MCP_TOKEN}"
+        }
       }
     }
   },
