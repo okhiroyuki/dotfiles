@@ -302,5 +302,21 @@ class WorkTitleTest(unittest.TestCase):
         self.assertEqual(bm.work_title("虞姫寂静"), "虞姫寂静")
 
 
+class ReadBooksByAuthorTest(unittest.TestCase):
+    def test_merge_work_variants_keep_latest(self):
+        books = [
+            book_rec(id=1, title="風に立つ (中公文庫 ゆ 6-3)", author="柚月裕子",
+                     author_name="柚月裕子", created="2026/11/07"),
+            book_rec(id=2, title="風に立つ (中公文庫)", author="柚月裕子",
+                     author_name="柚月裕子", created="2026/10/21"),
+            book_rec(id=3, title="暴虎の牙 上 (角川文庫)", author="柚月裕子",
+                     author_name="柚月裕子", created="2026/11/23"),
+        ]
+        got = bm.read_books_by_author(books)[bm.author_key("柚月裕子")]
+        titles = [g["title"] for g in got]
+        self.assertEqual(titles, ["暴虎の牙 上 (角川文庫)", "風に立つ (中公文庫 ゆ 6-3)"])
+        self.assertEqual(got[1]["date"], "2026-11-07")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -347,6 +347,26 @@ def shelf_works(books):
     return {work_title(t) for t in (title_of(r) for r in books) if t}
 
 
+def read_books_by_author(books):
+    """著者キー → 読了リスト [{title, date}]。同一著作は最新読了日にまとめる。"""
+    out = {}
+    for rec in books:
+        a = author_of(rec)
+        t = title_of(rec)
+        if not a or not t:
+            continue
+        d = fmt_date(rec.get("created_at")) or "読了日未登録"
+        e = out.setdefault(author_key(a), {})
+        w = work_title(t)
+        cur = e.get(w)
+        if cur is None or d > cur["date"]:
+            e[w] = {"title": t, "date": d}
+    return {
+        k: sorted(v.values(), key=lambda x: x["date"], reverse=True)
+        for k, v in out.items()
+    }
+
+
 def months_ago(months, today=None):
     """todayからmonthsヶ月前の日付。"""
     today = today or datetime.date.today()
@@ -511,6 +531,37 @@ def new_books_for_authors(books, authors, lookback, pages=1, sleep_interval=0.5,
     return rows
 
 
+def group_by_author(rows, authors, reads):
+    """新刊行を著者ごとにまとめ、その著者の読了リストを添える。"""
+    out = []
+    for e in authors:
+        key = author_key(e["author"])
+        items = [r for r in rows if author_key(r["author"]) == key]
+        if items:
+            out.append(
+                {
+                    "author": e["author"],
+                    "read": reads.get(key, []),
+                    "new": sorted(items, key=lambda r: r["published"], reverse=True),
+                }
+            )
+    return out
+
+
+def print_grouped(groups):
+    for g in groups:
+        reads = g["read"]
+        head = "、".join(f"「{r['title']}」{r['date']}" for r in reads[:5])
+        more = f"、ほか{len(reads) - 5}件" if len(reads) > 5 else ""
+        print(f"■ {g['author']}（読了: {head}{more}）")
+        for r in g["new"]:
+            mark = "既読" if r["read"] else "未読"
+            print(f"    {r['published']}  [{mark}]「{r['title']}」")
+            if r["link"]:
+                print(f"               {r['link']}")
+        print()
+
+
 def print_new_books(rows):
     if not rows:
         print("該当する新刊はありません")
@@ -612,21 +663,18 @@ def cmd_new(args):
     rows = new_books_for_authors(
         books, authors, args.lookback, pages=args.pages, type_filter=args.type
     )
+    if args.unread:
+        rows = [r for r in rows if not r["read"]]
+    groups = group_by_author(rows, authors, read_books_by_author(books))
     if args.format == "json":
-        if args.unread:
-            rows = [r for r in rows if not r["read"]]
-        print(json.dumps(rows, ensure_ascii=False, indent=2))
+        print(json.dumps(groups, ensure_ascii=False, indent=2))
     else:
         kind = f"{args.type}版" if args.type else "刊行物"
-        read_n = sum(1 for r in rows if r["read"])
         print(
-            f"直近{args.months}ヶ月に読んだ著者{len(authors)}人の"
+            f"直近{args.months}ヶ月に読んだ著者の"
             f"直近{args.lookback}ヶ月の{kind}（ブクログ照会・網羅性には限界あり）\n"
         )
-        if args.unread:
-            print(f"既読（同一著作）{read_n} 件を除外:\n")
-            rows = [r for r in rows if not r["read"]]
-        print_new_books(rows)
+        print_grouped(groups)
 
 
 def cmd_stats(args):
