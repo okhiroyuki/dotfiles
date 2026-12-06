@@ -36,10 +36,20 @@ $ bookmeter stats --year 2026 --format json   # 機械可読（LLMでの分析�
 タイトル正規化（空白除去）の部分一致。
 
 ```console
-$ bookmeter new                     # 直近12ヶ月に読んだ著者20人の直近12ヶ月の刊行物
+$ bookmeter new                     # 直近12ヶ月に読んだ著者の直近12ヶ月の刊行物
 $ bookmeter new --months 6 --lookback 24   # 期間を調整
 $ bookmeter new --authors 50 --pages 2     # 著者数・ページ数を増やす
+$ bookmeter new --unread            # 既読(同一著作)を除外して新しい著作だけ
+$ bookmeter new --unread --type 文庫       # 文庫版のみ
 $ bookmeter new --format json       # 機械可読
+```
+
+出力は著者別グループで、各著者の読了履歴(最新5件)と新刊がセットで出る:
+
+```text
+■ 垣根 涼介（読了: 「極楽征夷大将軍 下 (文春文庫 か 30-7)」2026-11-03、…）
+    2027-01-25  [未読]「ぎんぎら弾正」
+               https://booklog.jp/item/1/4041154928
 ```
 
 注意:
