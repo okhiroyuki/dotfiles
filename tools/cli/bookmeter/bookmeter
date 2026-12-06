@@ -1,0 +1,429 @@
+#!/usr/bin/env python3
+"""bookmeter — 読書メーター(bookmeter.com)の読み取り系CLI。
+
+読書メーターには一般ユーザー向けの公式APIがないが、未ログインで使える
+公開JSONエンドポイントがある（動作確認: 2026-10-17, 2026-12-06）。
+
+  GET https://bookmeter.com/users/{id}/books/read.json   本棚（読んだ本）
+  GET https://bookmeter.com/users/{id}/reviews.json      感想一覧
+
+注意:
+- URLには必ず .json を付ける（付けないとHTMLページが返る）
+- limit はサーバー側で24に強制ダウンされる。metadata.count を見てoffsetを回す
+- 非公式APIなので形式変更・アクセス制限のリスクがある。間隔はデフォルト0.7秒
+
+サブコマンド:
+  fetch    全件取得して raw JSON を更新（データディレクトリ直下の raw/）
+  export   raw JSON から CSV と MD を再生成
+  stats    冊数・ページ数・著者ランキングなどの統計を表示
+
+データの実体（raw JSON・CSV・MD）はデフォルトで
+~/Documents/Default Project/bookmeter-export/ に置く。このCLI自体はコードのみ
+で、個人の読書データをリポジトリに含めない。
+
+依存はPython標準ライブラリのみ。
+"""
+
+import argparse
+import csv
+import datetime
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+API_BASE = "https://bookmeter.com"
+PAGE_SIZE = 24  # サーバー側でlimitは24に強制される
+DEFAULT_INTERVAL = 0.7
+DEFAULT_USER_ID = 9828  # okhiroyuki
+UA = "bookmeter-cli/0.1"
+DEFAULT_DATA_DIR = Path.home() / "Documents" / "Default Project" / "bookmeter-export"
+
+
+# ---- 取得 -------------------------------------------------------------------
+
+
+def get_json(url, retries=3, retry_wait=10.0):
+    """1リクエスト取得してJSONを返す。429/5xx/ネットワーク系は指数なしで待って再試行。"""
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    last_err = None
+    for attempt in range(1, retries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as res:
+                return json.loads(res.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                raise  # ユーザーID間違いなど、再試行で変わらない
+            last_err = e
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+            last_err = e
+        if attempt < retries:
+            print(f"  retry {attempt}/{retries - 1} ({last_err})", file=sys.stderr)
+            time.sleep(retry_wait)
+    raise RuntimeError(f"取得失敗: {url} ({last_err})")
+
+
+def fetch_all(kind, user_id, interval):
+    """kind: "books/read" | "reviews"。metadata.count を見てページングし全件返す。"""
+    url_base = f"{API_BASE}/users/{user_id}/{kind}.json"
+    resources = []
+    offset = 0
+    while True:
+        data = get_json(f"{url_base}?offset={offset}&limit={PAGE_SIZE}")
+        meta = data.get("metadata", {})
+        page = data.get("resources", [])
+        resources.extend(page)
+        offset += len(page)
+        print(f"  {kind}: {offset}/{meta.get('count', '?')}", file=sys.stderr)
+        if not page or offset >= meta.get("count", 0):
+            return resources
+        time.sleep(interval)
+
+
+# ---- データ読み書き ----------------------------------------------------------
+
+
+def data_dir_of(args):
+    d = Path(args.data_dir or os.environ.get("BOOKMETER_DATA_DIR") or DEFAULT_DATA_DIR)
+    return d.expanduser()
+
+
+def load_raw(data_dir):
+    books = json.loads((data_dir / "raw" / "books_read.json").read_text("utf-8"))
+    reviews = json.loads((data_dir / "raw" / "reviews.json").read_text("utf-8"))
+    return books, reviews
+
+
+def save_raw(data_dir, books, reviews):
+    raw = data_dir / "raw"
+    raw.mkdir(parents=True, exist_ok=True)
+    (raw / "books_read.json").write_text(
+        json.dumps(books, ensure_ascii=False, indent=1), "utf-8"
+    )
+    (raw / "reviews.json").write_text(
+        json.dumps(reviews, ensure_ascii=False, indent=1), "utf-8"
+    )
+
+
+# ---- 変換 -------------------------------------------------------------------
+
+
+def fmt_date(created_at):
+    """"2026/09/06" -> "2026-09-06"。不正値はそのまま返す。"""
+    if created_at and "/" in created_at:
+        parts = created_at.split("/")
+        if len(parts) == 3 and all(p.isdigit() for p in parts):
+            return "-".join(f"{int(p):02d}" for p in [parts[0], parts[1], parts[2]])
+    return created_at or ""
+
+
+def normalize_author(name):
+    return (name or "").replace("\u3000", " ").strip()
+
+
+def author_of(record, fallback=True):
+    """著者名。CSV/MDの旧形式はbook.author.nameのみ(空なら空欄)なので、
+    旧形式を再現するexportではfallback=Falseで呼ぶ。statsではfallback=True。"""
+    name = (record.get("book") or {}).get("author", {}).get("name") or ""
+    if not name and fallback:
+        name = record.get("author_name") or ""
+    return normalize_author(name)
+
+
+def page_of(record):
+    return record.get("page")
+
+
+def join_reviews(reviews):
+    """レビューを id で引ける辞書に。本棚の resource id と一致するタイプがある。"""
+    return {r["id"]: r for r in reviews if r.get("id") is not None}
+
+
+def title_of(record):
+    title = (record.get("book") or {}).get("title") or ""
+    return title.replace("\u3000", " ")
+
+
+def page_of(record):
+    """ページ数。旧スクリプトの出力に合わせbook.page(書籍マスタ)のみを使う。
+    未設定・0は空扱い。"""
+    book_page = (record.get("book") or {}).get("page")
+    return book_page or ""
+
+
+def year_month_of(record):
+    d = fmt_date(record.get("created_at") or "")
+    if len(d) == 10:
+        return d[:4], d[5:7]
+    return None, None
+
+
+# ---- export -----------------------------------------------------------------
+
+
+CSV_HEADER = ["読了日", "タイトル", "著者", "ページ数", "感想", "感想URL", "もらったいいね数"]
+
+
+def csv_rows(books, reviews):
+    by_id = join_reviews(reviews)
+    rows = []
+    for rec in sorted(
+        books, key=lambda r: (fmt_date(r.get("created_at")) or "", r.get("id") or 0), reverse=True
+    ):
+        rev = by_id.get(rec.get("id"))
+        if rev:
+            content = rev.get("content") or ""
+            url = f"{API_BASE}/reviews/{rev['id']}"
+            # 旧スクリプトの形式に合わせ、いいね0件は空欄にする
+            nice = ((rev.get("nice") or {}).get("count")) or ""
+        else:
+            content, url, nice = "", "", ""
+        page = page_of(rec)
+        rows.append(
+            [
+                fmt_date(rec.get("created_at")),
+                title_of(rec),
+                author_of(rec, fallback=False),
+                "" if page is None else page,
+                content,
+                url,
+                nice,
+            ]
+        )
+    return rows
+
+
+def export_csv(data_dir, books, reviews):
+    path = data_dir / "bookmeter_books_reviews.csv"
+    with path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(CSV_HEADER)
+        w.writerows(csv_rows(books, reviews))
+    return path
+
+
+def export_md(data_dir, books, reviews, user_id):
+    """再読はbook_idで1冊にまとめ、最新読了日を表示に使う。
+    感想はレビューID→book_idの順に引く（同書籍にレビュー無しレコードが
+    残るケースをレビューあり側で拾う）。"""
+    by_id = join_reviews(reviews)
+    by_book = {}
+    for r in reviews:
+        bid = (r.get("contents") or {}).get("book", {}).get("id")
+        if bid is not None:
+            by_book.setdefault(bid, r)
+    latest = {}
+    for rec in sorted(books, key=lambda r: fmt_date(r.get("created_at")) or ""):
+        bid = (rec.get("book") or {}).get("id")
+        if bid is not None:
+            latest[bid] = rec  # created_at昇順なのでループ後半=最新が残る
+    user_name = next((r.get("user", {}).get("name") for r in reviews if r.get("user")), "")
+    lines = [
+        f"# 読書メーター読書記録（{user_name or user_id} / users/{user_id}）",
+        "",
+        f"- 取得日: {datetime.date.today().isoformat()}",
+        f"- 読んだ本あるいは登録: {len(latest)} 冊（同一書籍の再読は1冊にまとめ）"
+        f" / 感想あり: {len(reviews)} 件",
+        "- 表記: 各冊の見出しは「読了日 タイトル（著者、XXXp）」、感想は登録時の全文。",
+        "- 感想登録なしの本は本文が「（感想なし）」。",
+        "",
+    ]
+    for rec in sorted(
+        latest.values(),
+        key=lambda r: (fmt_date(r.get("created_at")) or "", r.get("id") or 0),
+        reverse=True,
+    ):
+        rev = by_id.get(rec.get("id")) or by_book.get(rec.get("book", {}).get("id"))
+        page = page_of(rec)
+        page_s = f"、{page}p" if page else ""
+        author_s = author_of(rec, fallback=False) or "著者不明"
+        date_s = fmt_date(rec.get("created_at")) or "読了日未登録"
+        lines.append(
+            f"## {date_s}「{title_of(rec)}」"
+            f"（{author_s}{page_s}）"
+        )
+        lines.append("")
+        lines.append((rev.get("content") if rev else "") or "（感想なし）")
+        lines.append("")
+        lines.append("---")
+        lines.append("")
+    path = data_dir / "bookmeter_books_reviews.md"
+    path.write_text("\n".join(lines), "utf-8")
+    return path
+
+
+# ---- stats ------------------------------------------------------------------
+
+
+def summarize(books, reviews):
+    unique = {(rec.get("book") or {}).get("id") for rec in books}
+    pages = sum(page_of(rec) or 0 for rec in books)
+    return {
+        "records": len(books),
+        "unique_books": len([x for x in unique if x is not None]),
+        "pages": pages,
+        "reviews": len(reviews),
+    }
+
+
+def by_year(books):
+    out = {}
+    for rec in books:
+        y, _ = year_month_of(rec)
+        if y is None:
+            continue
+        e = out.setdefault(y, {"records": 0, "pages": 0})
+        e["records"] += 1
+        e["pages"] += page_of(rec) or 0
+    return out
+
+
+def by_month(books, year):
+    year = str(year)
+    out = {f"{m:02d}": {"records": 0, "pages": 0} for m in range(1, 13)}
+    for rec in books:
+        y, m = year_month_of(rec)
+        if y == year and m is not None:
+            out[m]["records"] += 1
+            out[m]["pages"] += page_of(rec) or 0
+    return out
+
+
+def author_key(name):
+    """ランキング用の著者キー。表記ゆれ(半角/全角スペースの有無)を吸収する。"""
+    return name.replace(" ", "").replace("\u3000", "")
+
+
+def top_authors(books, year=None, top=10):
+    """著者別の記録数。表示名は最頻出の表記を採用する。"""
+    counts = {}  # key -> {"total": n, "variants": {表示名: n}}
+    for rec in books:
+        if year is not None:
+            y, _ = year_month_of(rec)
+            if y != str(year):
+                continue
+        a = author_of(rec)
+        if a:
+            k = author_key(a)
+            e = counts.setdefault(k, {"total": 0, "variants": {}})
+            e["total"] += 1
+            e["variants"][a] = e["variants"].get(a, 0) + 1
+    display = lambda e: max(e["variants"].items(), key=lambda kv: kv[1])[0]
+    ranked = sorted(counts.values(), key=lambda e: (-e["total"], display(e)))
+    return [{"author": display(e), "records": e["total"]} for e in ranked[:top]]
+
+
+def stats_data(books, reviews, args):
+    data = {"user_id": args.user or DEFAULT_USER_ID, "summary": summarize(books, reviews)}
+    years = by_year(books)
+    if args.by == "year":
+        data["by_year"] = years
+    if args.by == "author" or args.year:
+        data["top_authors"] = top_authors(books, args.year, args.top)
+    if args.year:
+        data["year"] = args.year
+        data["by_month"] = by_month(books, args.year)
+        data["year_summary"] = years.get(str(args.year), {"records": 0, "pages": 0})
+    return data
+
+
+def print_table(data):
+    s = data["summary"]
+    print(f"ユーザー: {data['user_id']}")
+    print(f"読書記録: {s['records']} 件（ユニーク {s['unique_books']} 冊 / 合計 {s['pages']} p）")
+    print(f"感想: {s['reviews']} 件")
+    if data.get("by_year"):
+        print("\n年別（記録数 / ページ数）")
+        for y in sorted(data["by_year"], reverse=True):
+            e = data["by_year"][y]
+            print(f"  {y}: {e['records']:4d} 件 / {e['pages']:7d} p")
+    if data.get("year"):
+        e = data["year_summary"]
+        print(f"\n{data['year']}年: {e['records']} 件 / {e['pages']} p")
+        print("月別（記録数 / ページ数）")
+        for m, v in data["by_month"].items():
+            if v["records"]:
+                print(f"  {m}: {v['records']:4d} 件 / {v['pages']:7d} p")
+    if data.get("top_authors"):
+        label = f"{data['year']}年" if data.get("year") else "全期間"
+        print(f"\n著者ランキング（{label}, トップ{len(data['top_authors'])}）")
+        for e in data["top_authors"]:
+            print(f"  {e['records']:4d} 件  {e['author']}")
+
+
+# ---- サブコマンド -------------------------------------------------------------
+
+
+def cmd_fetch(args):
+    data_dir = data_dir_of(args)
+    old_books, old_reviews = load_raw(data_dir) if (data_dir / "raw").exists() else ([], [])
+    print(f"ユーザー {args.user} のデータを取得します（間隔 {args.interval} 秒）", file=sys.stderr)
+    books = fetch_all("books/read", args.user, args.interval)
+    reviews = fetch_all("reviews", args.user, args.interval)
+    save_raw(data_dir, books, reviews)
+    print(
+        f"完了: books {len(old_books)} → {len(books)} 件, "
+        f"reviews {len(old_reviews)} → {len(reviews)} 件\n"
+        f"保存先: {data_dir / 'raw'}"
+    )
+
+
+def cmd_export(args):
+    data_dir = data_dir_of(args)
+    books, reviews = load_raw(data_dir)
+    out_dir = Path(args.out).expanduser() if args.out else data_dir
+    out_dir.mkdir(parents=True, exist_ok=True)
+    csv_path = export_csv(out_dir, books, reviews)
+    md_path = export_md(out_dir, books, reviews, args.user or DEFAULT_USER_ID)
+    print(f"CSV: {csv_path}\nMD: {md_path}")
+
+
+def cmd_stats(args):
+    books, reviews = load_raw(data_dir_of(args))
+    data = stats_data(books, reviews, args)
+    if args.format == "json":
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        print_table(data)
+
+
+def build_parser():
+    p = argparse.ArgumentParser(
+        prog="bookmeter", description="読書メーター(bookmeter.com)の読み取りCLI"
+    )
+    p.add_argument("--user", type=int, default=int(os.environ.get("BOOKMETER_USER_ID", DEFAULT_USER_ID)))
+    p.add_argument("--data-dir", default=None, help=f"データディレクトリ（既定: {DEFAULT_DATA_DIR}）")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    f = sub.add_parser("fetch", help="全件取得して raw JSON を更新")
+    f.add_argument("--interval", type=float, default=DEFAULT_INTERVAL, help="リクエスト間隔秒")
+    f.set_defaults(func=cmd_fetch)
+
+    e = sub.add_parser("export", help="raw JSON から CSV と MD を再生成")
+    e.add_argument("--out", default=None, help="出力先ディレクトリ（既定: data-dir）")
+    e.set_defaults(func=cmd_export)
+
+    s = sub.add_parser("stats", help="統計を表示")
+    s.add_argument("--year", type=int, help="特定年を掘り下げる（月別・著者）")
+    s.add_argument("--by", choices=["year", "author"], help="年別一覧 / 著者ランキング")
+    s.add_argument("--top", type=int, default=10, help="著者ランキングの件数")
+    s.add_argument("--format", choices=["table", "json"], default="table")
+    s.set_defaults(func=cmd_stats)
+    return p
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+    try:
+        args.func(args)
+    except (RuntimeError, FileNotFoundError) as e:
+        print(f"エラー: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

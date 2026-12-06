@@ -32,10 +32,19 @@ unset _semble_bekko_normalized
 
 # ~/dotfiles/tools/cli/llm-wiki の llm-wiki CLI をどのディレクトリからでも使えるようにする。
 # tools/ は rcm 管理外なのでリポジトリ内のパスを直接 PATH に載せる。
+# llm-wiki 以外の tools/cli/<name> も必要になったら同様のブロックを足す。
 if [ -d "$HOME/dotfiles/tools/cli/llm-wiki" ]; then
   case ":$PATH:" in
     *":$HOME/dotfiles/tools/cli/llm-wiki:"*) ;;
     *) export PATH="$HOME/dotfiles/tools/cli/llm-wiki:$PATH" ;;
+  esac
+fi
+
+# bookmeter — 読書メーター読み取りCLI（tools/cli/bookmeter）
+if [ -d "$HOME/dotfiles/tools/cli/bookmeter" ]; then
+  case ":$PATH:" in
+    *":$HOME/dotfiles/tools/cli/bookmeter:"*) ;;
+    *) export PATH="$HOME/dotfiles/tools/cli/bookmeter:$PATH" ;;
   esac
 fi
 
