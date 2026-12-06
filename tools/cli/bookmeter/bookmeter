@@ -347,20 +347,30 @@ def shelf_works(books):
     return {work_title(t) for t in (title_of(r) for r in books) if t}
 
 
-def read_books_by_author(books):
-    """著者キー → 読了リスト [{title, date}]。同一著作は最新読了日にまとめる。"""
+def read_books_by_author(books, reviews=None):
+    """著者キー → 読了リスト [{title, date, link}]。同一著作は最新読了日にまとめる。
+
+    link は感想があればそのレビューURL、なければ書籍ページ。
+    """
+    rev_ids = {r["id"] for r in (reviews or [])}
     out = {}
     for rec in books:
         a = author_of(rec)
         t = title_of(rec)
         if not a or not t:
             continue
+        if rec.get("id") in rev_ids:
+            link = f"{API_BASE}/reviews/{rec['id']}"
+        elif (rec.get("book") or {}).get("id"):
+            link = f"{API_BASE}/books/{rec['book']['id']}"
+        else:
+            link = ""
         d = fmt_date(rec.get("created_at")) or "読了日未登録"
         e = out.setdefault(author_key(a), {})
         w = work_title(t)
         cur = e.get(w)
         if cur is None or d > cur["date"]:
-            e[w] = {"title": t, "date": d}
+            e[w] = {"title": t, "date": d, "link": link}
     return {
         k: sorted(v.values(), key=lambda x: x["date"], reverse=True)
         for k, v in out.items()
@@ -378,14 +388,15 @@ def months_ago(months, today=None):
     return datetime.date(y, m, today.day)
 
 
-def recent_authors(books, months, top=20, today=None):
-    """直近monthsヶ月に読んだ著者を記録数順に返す [{author, records}]。"""
-    cutoff = months_ago(months, today).isoformat()
+def count_authors(books, cutoff=None, top=20):
+    """著者別の記録数。cutoff未満(または読了日なし)のレコードは除外。
+    cutoff=Noneなら読了日未登録を含む全レコードを対象にする。"""
     counts = {}
     for rec in books:
-        d = fmt_date(rec.get("created_at"))
-        if not d or d < cutoff:
-            continue
+        if cutoff is not None:
+            d = fmt_date(rec.get("created_at"))
+            if not d or d < cutoff:
+                continue
         a = author_of(rec)
         if a:
             e = counts.setdefault(author_key(a), {"total": 0, "variants": {}})
@@ -394,6 +405,16 @@ def recent_authors(books, months, top=20, today=None):
     display = lambda e: max(e["variants"].items(), key=lambda kv: kv[1])[0]
     ranked = sorted(counts.values(), key=lambda e: -e["total"])
     return [{"author": display(e), "records": e["total"]} for e in ranked[:top]]
+
+
+def recent_authors(books, months, top=20, today=None):
+    """直近monthsヶ月に読んだ著者を記録数順に返す [{author, records}]。"""
+    return count_authors(books, cutoff=months_ago(months, today).isoformat(), top=top)
+
+
+def all_authors(books, top=999):
+    """これまで読んだ全著者（読了日未登録を含む）。"""
+    return count_authors(books, top=top)
 
 
 # ---- 新刊チェック(ブクログ検索) ----------------------------------------------
@@ -548,17 +569,21 @@ def group_by_author(rows, authors, reads):
     return out
 
 
-def print_grouped(groups):
+def print_grouped(groups, reads_cap=5):
     for g in groups:
         reads = g["read"]
-        head = "、".join(f"「{r['title']}」{r['date']}" for r in reads[:5])
-        more = f"、ほか{len(reads) - 5}件" if len(reads) > 5 else ""
-        print(f"■ {g['author']}（読了: {head}{more}）")
+        print(f"■ {g['author']}（読了 {len(reads)} 件）")
+        for r in reads[:reads_cap]:
+            print(f"    読了 {r['date']}「{r['title']}」")
+            if r.get("link"):
+                print(f"        {r['link']}")
+        if len(reads) > reads_cap:
+            print(f"        ほか{len(reads) - reads_cap}件（--format json で全文）")
         for r in g["new"]:
             mark = "既読" if r["read"] else "未読"
-            print(f"    {r['published']}  [{mark}]「{r['title']}」")
+            print(f"    新刊 {r['published']}  [{mark}]「{r['title']}」")
             if r["link"]:
-                print(f"               {r['link']}")
+                print(f"        {r['link']}")
         print()
 
 
@@ -658,21 +683,28 @@ def cmd_export(args):
 
 
 def cmd_new(args):
-    books, _ = load_raw(data_dir_of(args))
-    authors = recent_authors(books, args.months, top=args.authors)
+    books, reviews = load_raw(data_dir_of(args))
+    if args.all:
+        top = args.authors or 999
+        authors = all_authors(books, top=top)
+        window = f"これまで読んだ全著者{len(authors)}人"
+    else:
+        top = args.authors or 20
+        authors = recent_authors(books, args.months, top=top)
+        window = f"直近{args.months}ヶ月に読んだ著者{len(authors)}人"
     rows = new_books_for_authors(
         books, authors, args.lookback, pages=args.pages, type_filter=args.type
     )
     if args.unread:
         rows = [r for r in rows if not r["read"]]
-    groups = group_by_author(rows, authors, read_books_by_author(books))
+    groups = group_by_author(rows, authors, read_books_by_author(books, reviews))
     if args.format == "json":
         print(json.dumps(groups, ensure_ascii=False, indent=2))
     else:
         kind = f"{args.type}版" if args.type else "刊行物"
         print(
-            f"直近{args.months}ヶ月に読んだ著者の"
-            f"直近{args.lookback}ヶ月の{kind}（ブクログ照会・網羅性には限界あり）\n"
+            f"{window}の直近{args.lookback}ヶ月の{kind}"
+            f"（ブクログ照会・網羅性には限界あり）\n"
         )
         print_grouped(groups)
 
@@ -711,6 +743,8 @@ def build_parser():
 
     n = sub.add_parser("new", help="最近読んだ著者の新刊を確認（ブクログ検索を照会）")
     n.add_argument("--months", type=int, default=12, help="対象とする「最近読んだ」期間（月）")
+    n.add_argument("--all", action="store_true",
+                   help="これまで読んだ全著者（読了日未登録を含む）を対象にする")
     n.add_argument("--lookback", type=int, default=12, help="表示する刊行物の期間（月）")
     n.add_argument("--authors", type=int, default=20, help="照会する著者数")
     n.add_argument("--pages", type=int, default=1, help="著者ごとの検索ページ数（1ページ10件）")

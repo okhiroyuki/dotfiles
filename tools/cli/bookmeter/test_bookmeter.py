@@ -303,19 +303,36 @@ class WorkTitleTest(unittest.TestCase):
 
 
 class ReadBooksByAuthorTest(unittest.TestCase):
-    def test_merge_work_variants_keep_latest(self):
+    def test_merge_work_variants_keep_latest_with_link(self):
+        reviews = [{"id": 55}]
         books = [
-            book_rec(id=1, title="風に立つ (中公文庫 ゆ 6-3)", author="柚月裕子",
+            book_rec(id=55, title="風に立つ (中公文庫 ゆ 6-3)", author="柚月裕子",
                      author_name="柚月裕子", created="2026/11/07"),
             book_rec(id=2, title="風に立つ (中公文庫)", author="柚月裕子",
                      author_name="柚月裕子", created="2026/10/21"),
             book_rec(id=3, title="暴虎の牙 上 (角川文庫)", author="柚月裕子",
                      author_name="柚月裕子", created="2026/11/23"),
         ]
-        got = bm.read_books_by_author(books)[bm.author_key("柚月裕子")]
+        got = bm.read_books_by_author(books, reviews)[bm.author_key("柚月裕子")]
         titles = [g["title"] for g in got]
         self.assertEqual(titles, ["暴虎の牙 上 (角川文庫)", "風に立つ (中公文庫 ゆ 6-3)"])
         self.assertEqual(got[1]["date"], "2026-11-07")
+        # 感想つきレコードはレビューURL、なしなら書籍ページ
+        self.assertEqual(got[1]["link"], "https://bookmeter.com/reviews/55")
+        self.assertEqual(got[0]["link"], "https://bookmeter.com/books/100")
+
+
+class AllAuthorsTest(unittest.TestCase):
+    def test_all_authors_includes_undated(self):
+        books = [
+            book_rec(id=1, author="A", created="2026/01/01"),
+            book_rec(id=2, author="B", created=""),  # 読了日未登録
+        ]
+        got = bm.all_authors(books)
+        self.assertEqual([e["author"] for e in got], ["A", "B"])
+        # recent_authorsは未登録を除外する
+        got2 = bm.recent_authors(books, months=12, today=datetime.date(2026, 12, 6))
+        self.assertEqual([e["author"] for e in got2], ["A"])
 
 
 if __name__ == "__main__":
