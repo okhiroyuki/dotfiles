@@ -413,14 +413,21 @@ def booklog_search(author, pages=1, sleep_interval=0.5):
     return out
 
 
-def new_books_for_authors(books, authors, lookback, pages=1, sleep_interval=0.5):
-    """authors([{author, records}])それぞれの、直近lookbackヶ月以内の刊行物を返す。"""
+def new_books_for_authors(books, authors, lookback, pages=1, sleep_interval=0.5,
+                          type_filter=None):
+    """authors([{author, records}])それぞれの、直近lookbackヶ月以内の刊行物を返す。
+
+    type_filterを指定するとタイトルに含まれる書籍だけに絞る
+    （例: "文庫" で文庫版のみ。フォーマット区分はタイトル末尾の括弧に基づく）。
+    """
     cutoff = months_ago(lookback).isoformat()
     shelf = shelf_titles(books)
     rows = []
     for e in authors:
         for v in booklog_search(e["author"], pages=pages, sleep_interval=sleep_interval):
             if v["published"] < cutoff:
+                continue
+            if type_filter and type_filter not in v["title"]:
                 continue
             key = normalize_title(v["title"])
             read = any(key and (key in t or t in key) for t in shelf)
@@ -537,13 +544,16 @@ def cmd_export(args):
 def cmd_new(args):
     books, _ = load_raw(data_dir_of(args))
     authors = recent_authors(books, args.months, top=args.authors)
-    rows = new_books_for_authors(books, authors, args.lookback, pages=args.pages)
+    rows = new_books_for_authors(
+        books, authors, args.lookback, pages=args.pages, type_filter=args.type
+    )
     if args.format == "json":
         print(json.dumps(rows, ensure_ascii=False, indent=2))
     else:
+        kind = f"{args.type}版" if args.type else "刊行物"
         print(
             f"直近{args.months}ヶ月に読んだ著者{len(authors)}人の"
-            f"直近{args.lookback}ヶ月の刊行物（ブクログ照会・網羅性には限界あり）\n"
+            f"直近{args.lookback}ヶ月の{kind}（ブクログ照会・網羅性には限界あり）\n"
         )
         print_new_books(rows)
 
@@ -585,6 +595,8 @@ def build_parser():
     n.add_argument("--lookback", type=int, default=12, help="表示する刊行物の期間（月）")
     n.add_argument("--authors", type=int, default=20, help="照会する著者数")
     n.add_argument("--pages", type=int, default=1, help="著者ごとの検索ページ数（1ページ10件）")
+    n.add_argument("--type", default=None,
+                   help="タイトルで絞り込む（例: 文庫, 新書, 単行本）")
     n.add_argument("--format", choices=["table", "json"], default="table")
     n.set_defaults(func=cmd_new)
     return p

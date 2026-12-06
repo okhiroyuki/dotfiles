@@ -239,6 +239,21 @@ class NewBooksTest(unittest.TestCase):
         self.assertEqual(rows[0]["read"], True)
         self.assertEqual(rows[0]["published"], "2026-10-21")
 
+    def test_type_filter_keeps_bunko_only(self):
+        books = []
+        authors = [{"author": "柚月裕子", "records": 1}]
+        html = BOOKLOG_FIXTURE + BOOKLOG_FIXTURE2  # 「(中公文庫)」と「(単行本扱いでない)」
+        # 2件目はタイトルに文庫を含まない
+        orig = bm.get_html
+        bm.get_html = lambda url: html
+        try:
+            rows = bm.new_books_for_authors(
+                books, authors, lookback=24, type_filter="文庫"
+            )
+        finally:
+            bm.get_html = orig
+        self.assertEqual([r["title"] for r in rows], ["風に立つ (中公文庫)"])
+
 
 if __name__ == "__main__":
     unittest.main()
