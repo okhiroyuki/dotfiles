@@ -43,3 +43,10 @@ _load_settings "$HOME/.zsh/configs"
 
 # opencode
 export PATH="$HOME/.opencode/bin:$PATH"
+
+# 1Password Environment (FIFO経由、平文はディスクに残らない)
+if [ -r "$HOME/.config/opencode/env/opencode.env" ]; then
+  set -a
+  source "$HOME/.config/opencode/env/opencode.env"
+  set +a
+fi

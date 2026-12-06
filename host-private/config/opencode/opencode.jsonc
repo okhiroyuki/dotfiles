@@ -159,7 +159,7 @@
         "url": "http://localhost:5050/mcp/v1",
         "oauth": false,
         "headers": {
-          "Authorization": "Bearer {env:CDIO_MCP_TOKEN}"
+          "Authorization": "Bearer {env:ChangeDetection}"
         }
       }
     }
