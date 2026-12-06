@@ -284,5 +284,23 @@ class ReadMatchTest(unittest.TestCase):
         self.assertEqual(rows[0]["isbn"], "4122078504")
 
 
+class WorkTitleTest(unittest.TestCase):
+    def test_strip_format_bracket(self):
+        self.assertEqual(bm.work_title("八月の御所グラウンド (文春文庫)"), "八月の御所グラウンド")
+        self.assertEqual(bm.work_title("風に立つ (中公文庫 ゆ 6-3)"), "風に立つ")
+
+    def test_keep_volume_number(self):
+        self.assertEqual(
+            bm.work_title("少女ファイト(16) (イブニングKCDX)"), "少女ファイト(16)"
+        )
+
+    def test_nested_bracket(self):
+        # ネストした括弧も1組として剥がれる
+        self.assertEqual(
+            bm.work_title("赤い月の香り (集英社文庫(日本) 透明な夜の香り)"), "赤い月の香り"
+        )
+        self.assertEqual(bm.work_title("虞姫寂静"), "虞姫寂静")
+
+
 if __name__ == "__main__":
     unittest.main()

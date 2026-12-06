@@ -318,6 +318,35 @@ def shelf_titles(books):
     return out
 
 
+def work_title(title):
+    """著作タイトル風のキー。末尾のフォーマット括弧（ネスト対応・1組）を剥いて正規化する。
+
+    「八月の御所グラウンド (文春文庫)」→「八月の御所グラウンド」
+    「少女ファイト(16) (イブニングKCDX)」→「少女ファイト(16)」（巻番号は残す）
+    """
+    s = title.rstrip()
+    if s.endswith((")", "）")):
+        depth = 0
+        i = len(s) - 1
+        while i >= 0:
+            c = s[i]
+            if c in ")）":
+                depth += 1
+            elif c in "(（":
+                depth -= 1
+                if depth == 0:
+                    break
+            i -= 1
+        if i >= 0:
+            s = s[:i].rstrip()
+    return normalize_title(s)
+
+
+def shelf_works(books):
+    """本棚にある本の著作タイトルキー集合。"""
+    return {work_title(t) for t in (title_of(r) for r in books) if t}
+
+
 def months_ago(months, today=None):
     """todayからmonthsヶ月前の日付。"""
     today = today or datetime.date.today()
@@ -443,10 +472,13 @@ def new_books_for_authors(books, authors, lookback, pages=1, sleep_interval=0.5,
 
     type_filterを指定するとタイトルに含まれる書籍だけに絞る
     （例: "文庫" で文庫版のみ。フォーマット区分はタイトル末尾の括弧に基づく）。
-    既読判定はISBN照合を優先し、ISBNが取れない場合のみタイトル正規化の部分一致。
+    既読判定は、ISBN照合・著作タイトル照合（フォーマット括弧を剥いた一致）・
+    タイトル部分一致のいずれか。type_filterを指定するとタイトルに含まれる
+    書籍だけに絞る（例: "文庫" で文庫版のみ）。
     """
     cutoff = months_ago(lookback).isoformat()
     shelf = shelf_titles(books)
+    works = shelf_works(books)
     isbns = shelf_isbns(books)
     rows = []
     for e in authors:
@@ -457,8 +489,11 @@ def new_books_for_authors(books, authors, lookback, pages=1, sleep_interval=0.5,
                 continue
             isbn = booklog_isbn(v["link"])
             key = normalize_title(v["title"])
-            read = (isbn in isbns if isbn else False) or any(
-                key in t or t in key for t in shelf
+            work = work_title(v["title"])
+            read = (
+                (isbn in isbns if isbn else False)
+                or (work in works if work else False)
+                or any(key in t or t in key for t in shelf)
             )
             rows.append(
                 {
@@ -578,13 +613,19 @@ def cmd_new(args):
         books, authors, args.lookback, pages=args.pages, type_filter=args.type
     )
     if args.format == "json":
+        if args.unread:
+            rows = [r for r in rows if not r["read"]]
         print(json.dumps(rows, ensure_ascii=False, indent=2))
     else:
         kind = f"{args.type}版" if args.type else "刊行物"
+        read_n = sum(1 for r in rows if r["read"])
         print(
             f"直近{args.months}ヶ月に読んだ著者{len(authors)}人の"
             f"直近{args.lookback}ヶ月の{kind}（ブクログ照会・網羅性には限界あり）\n"
         )
+        if args.unread:
+            print(f"既読（同一著作）{read_n} 件を除外:\n")
+            rows = [r for r in rows if not r["read"]]
         print_new_books(rows)
 
 
@@ -627,6 +668,8 @@ def build_parser():
     n.add_argument("--pages", type=int, default=1, help="著者ごとの検索ページ数（1ページ10件）")
     n.add_argument("--type", default=None,
                    help="タイトルで絞り込む（例: 文庫, 新書, 単行本）")
+    n.add_argument("--unread", action="store_true",
+                   help="既読（同一著作）を除外して新しい著作だけ表示")
     n.add_argument("--format", choices=["table", "json"], default="table")
     n.set_defaults(func=cmd_new)
     return p
