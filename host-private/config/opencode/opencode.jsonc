@@ -147,6 +147,15 @@
     }
   },
   "shell": "zsh",
+  "mcp": {
+    "servers": {
+      "1password": {
+        "type": "local",
+        "command": ["1password-mcp"],
+        "enabled": true
+      }
+    }
+  },
   "agents": {
     "title": {
       "model": "opencode-go/glm-5.3-flash"
