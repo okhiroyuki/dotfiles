@@ -16,6 +16,7 @@
   fetch    全件取得して raw JSON を更新（データディレクトリ直下の raw/）
   export   raw JSON から CSV と MD を再生成
   stats    冊数・ページ数・著者ランキングなどの統計を表示
+  new      最近読んだ著者の新刊・刊行予定をブクログ検索で照会
 
 データの実体（raw JSON・CSV・MD）はデフォルトで
 ~/Documents/Default Project/bookmeter-export/ に置く。このCLI自体はコードのみ
@@ -27,11 +28,14 @@
 import argparse
 import csv
 import datetime
+import html as html_module
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -297,6 +301,155 @@ def author_key(name):
     return name.replace(" ", "").replace("\u3000", "")
 
 
+def normalize_title(title):
+    """本棚照合用のタイトルキー。空白類を除去し表記ゆれを吸収する。"""
+    for ch in (" ", "\u3000", "\u00a0"):
+        title = title.replace(ch, "")
+    return title
+
+
+def shelf_titles(books):
+    """本棚にある本の正規化タイトル集合。"""
+    out = set()
+    for rec in books:
+        t = title_of(rec)
+        if t:
+            out.add(normalize_title(t))
+    return out
+
+
+def months_ago(months, today=None):
+    """todayからmonthsヶ月前の日付。"""
+    today = today or datetime.date.today()
+    m = today.month - months
+    y = today.year
+    while m <= 0:
+        m += 12
+        y -= 1
+    return datetime.date(y, m, today.day)
+
+
+def recent_authors(books, months, top=20, today=None):
+    """直近monthsヶ月に読んだ著者を記録数順に返す [{author, records}]。"""
+    cutoff = months_ago(months, today).isoformat()
+    counts = {}
+    for rec in books:
+        d = fmt_date(rec.get("created_at"))
+        if not d or d < cutoff:
+            continue
+        a = author_of(rec)
+        if a:
+            e = counts.setdefault(author_key(a), {"total": 0, "variants": {}})
+            e["total"] += 1
+            e["variants"][a] = e["variants"].get(a, 0) + 1
+    display = lambda e: max(e["variants"].items(), key=lambda kv: kv[1])[0]
+    ranked = sorted(counts.values(), key=lambda e: -e["total"])
+    return [{"author": display(e), "records": e["total"]} for e in ranked[:top]]
+
+
+# ---- 新刊チェック(ブクログ検索) ----------------------------------------------
+
+BOOKLOG_BASE = "https://booklog.jp"
+
+
+def get_html(url, retries=3, retry_wait=10.0):
+    """1リクエスト取得してHTML文字列を返す。429/5xx/ネットワーク系は待って再試行。"""
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    last_err = None
+    for attempt in range(1, retries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as res:
+                return res.read().decode("utf-8")
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                raise
+            last_err = e
+        except (urllib.error.URLError, TimeoutError) as e:
+            last_err = e
+        if attempt < retries:
+            print(f"  retry {attempt}/{retries - 1} ({last_err})", file=sys.stderr)
+            time.sleep(retry_wait)
+    raise RuntimeError(f"取得失敗: {url} ({last_err})")
+
+
+def booklog_parse(html):
+    """ブクログ検索結果のHTMLから書籍ブロックを抽出する。
+
+    対象は class="itemListArea" のブロックで、中に
+    a.title(書籍タイトル) / a.author(著者) / itemInfoElm(発売日「YYYY年M月D日」) /
+    /item/1/{isbn} のリンクが並ぶ。マークアップは非公式のため変わる可能性がある。
+    """
+    out = []
+    for chunk in html.split('class="itemListArea"')[1:]:
+        title = re.search(r'class="title"[^>]*>([^<]+)<', chunk)
+        author = re.search(r'class="author"[^>]*>([^<]+)<', chunk)
+        date = re.search(r"(\d{4})年(\d{1,2})月(\d{1,2})日", chunk)
+        link = re.search(r'href="(/item/1/\d+)"', chunk)
+        if not (title and date):
+            continue
+        d = datetime.date(*[int(g) for g in date.groups()])
+        out.append(
+            {
+                "title": html_module.unescape(title.group(1)),
+                "author": html_module.unescape(author.group(1)) if author else "",
+                "published": d.isoformat(),
+                "link": f"{BOOKLOG_BASE}{link.group(1)}" if link else "",
+            }
+        )
+    return out
+
+
+def booklog_search(author, pages=1, sleep_interval=0.5):
+    """著者名でブクログを検索し、刊行日降順の書籍リストを返す。ログイン不要。"""
+    url = f"{BOOKLOG_BASE}/search?keyword={urllib.parse.quote(author_key(author))}"
+    out = []
+    for p in range(1, pages + 1):
+        page_url = url if p == 1 else f"{url}&page={p}"
+        found = booklog_parse(get_html(page_url))
+        out.extend(found)
+        if len(found) < 10:  # 最終ページ
+            break
+        time.sleep(sleep_interval)
+    return out
+
+
+def new_books_for_authors(books, authors, lookback, pages=1, sleep_interval=0.5):
+    """authors([{author, records}])それぞれの、直近lookbackヶ月以内の刊行物を返す。"""
+    cutoff = months_ago(lookback).isoformat()
+    shelf = shelf_titles(books)
+    rows = []
+    for e in authors:
+        for v in booklog_search(e["author"], pages=pages, sleep_interval=sleep_interval):
+            if v["published"] < cutoff:
+                continue
+            key = normalize_title(v["title"])
+            read = any(key and (key in t or t in key) for t in shelf)
+            rows.append(
+                {
+                    "author": e["author"],
+                    "records": e["records"],
+                    "published": v["published"],
+                    "title": v["title"],
+                    "link": v["link"],
+                    "read": read,
+                }
+            )
+        time.sleep(sleep_interval)
+    rows.sort(key=lambda r: r["published"], reverse=True)
+    return rows
+
+
+def print_new_books(rows):
+    if not rows:
+        print("該当する新刊はありません")
+        return
+    for r in rows:
+        mark = "既読" if r["read"] else "未読"
+        print(f"{r['published']}  [{mark}] {r['author']}「{r['title']}」")
+        if r["link"]:
+            print(f"           {r['link']}")
+
+
 def top_authors(books, year=None, top=10):
     """著者別の記録数。表示名は最頻出の表記を採用する。"""
     counts = {}  # key -> {"total": n, "variants": {表示名: n}}
@@ -381,6 +534,20 @@ def cmd_export(args):
     print(f"CSV: {csv_path}\nMD: {md_path}")
 
 
+def cmd_new(args):
+    books, _ = load_raw(data_dir_of(args))
+    authors = recent_authors(books, args.months, top=args.authors)
+    rows = new_books_for_authors(books, authors, args.lookback, pages=args.pages)
+    if args.format == "json":
+        print(json.dumps(rows, ensure_ascii=False, indent=2))
+    else:
+        print(
+            f"直近{args.months}ヶ月に読んだ著者{len(authors)}人の"
+            f"直近{args.lookback}ヶ月の刊行物（ブクログ照会・網羅性には限界あり）\n"
+        )
+        print_new_books(rows)
+
+
 def cmd_stats(args):
     books, reviews = load_raw(data_dir_of(args))
     data = stats_data(books, reviews, args)
@@ -412,6 +579,14 @@ def build_parser():
     s.add_argument("--top", type=int, default=10, help="著者ランキングの件数")
     s.add_argument("--format", choices=["table", "json"], default="table")
     s.set_defaults(func=cmd_stats)
+
+    n = sub.add_parser("new", help="最近読んだ著者の新刊を確認（ブクログ検索を照会）")
+    n.add_argument("--months", type=int, default=12, help="対象とする「最近読んだ」期間（月）")
+    n.add_argument("--lookback", type=int, default=12, help="表示する刊行物の期間（月）")
+    n.add_argument("--authors", type=int, default=20, help="照会する著者数")
+    n.add_argument("--pages", type=int, default=1, help="著者ごとの検索ページ数（1ページ10件）")
+    n.add_argument("--format", choices=["table", "json"], default="table")
+    n.set_defaults(func=cmd_new)
     return p
 
 

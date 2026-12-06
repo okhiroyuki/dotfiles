@@ -4,6 +4,7 @@
 ネットワークは使わない。fetch_all のページングは get_json を差し替えて検証する。
 """
 
+import datetime
 import importlib.util
 import json
 import sys
@@ -161,6 +162,82 @@ class ExportTest(unittest.TestCase):
         books = [book_rec(id=8, book_id=101)]
         rows = bm.csv_rows(books, [])
         self.assertEqual(rows[0], ["2026-01-02", "本", "", "", "", "", ""])
+
+
+class RecentAuthorsTest(unittest.TestCase):
+    def test_window_filter_and_merge(self):
+        books = [
+            book_rec(id=1, author="宮本 輝", created="2026/12/01"),
+            book_rec(id=2, author="宮本輝", created="2026/11/01"),
+            book_rec(id=3, author="宮本 輝", created="2024/01/01"),  # 窓外
+        ]
+        top = bm.recent_authors(books, months=12, today=datetime.date(2026, 12, 6))
+        self.assertEqual(top, [{"author": "宮本 輝", "records": 2}])
+
+
+class TitleTest(unittest.TestCase):
+    def test_normalize_title(self):
+        self.assertEqual(
+            bm.normalize_title("君が手にするはずだった\u3000黄金"), "君が手にするはずだった黄金"
+        )
+        self.assertEqual(
+            bm.normalize_title("君が手にするはずだった 黄金"), "君が手にするはずだった黄金"
+        )
+
+
+BOOKLOG_FIXTURE = '''
+        <div class="itemListArea">
+                <div class="itemListImage">
+                  <a href="/item/1/4122078504" onclick="track('search','item','image');">
+                </div>
+                <div class="itemListInfo">
+<h3 class="b10M">
+  <a href="/item/1/4122078504" class="title">風に立つ (中公文庫)</a>
+</h3>
+<div class="descMini">
+  <div class="itemInfoElmBox">
+        <span class="itemInfoElm">
+            <a class="author" href="/author/%E6%9F%9A%E6%9C%88%E8%A3%95%E5%AD%90">柚月裕子</a>
+          </span>
+        <span class="itemInfoElm">
+    本
+    </span>
+        <span class="itemInfoElm">
+    2026年10月21日
+    </span>
+'''
+BOOKLOG_FIXTURE2 = BOOKLOG_FIXTURE.replace("4122078504", "9999999999").replace(
+    "風に立つ (中公文庫)", "誓いの証言 &amp; 続編").replace(
+    "2026年10月21日", "2026年3月26日")
+
+
+class BooklogParseTest(unittest.TestCase):
+    def test_parse_blocks(self):
+        got = bm.booklog_parse(BOOKLOG_FIXTURE + BOOKLOG_FIXTURE2)
+        self.assertEqual(len(got), 2)
+        self.assertEqual(got[0]["title"], "風に立つ (中公文庫)")
+        self.assertEqual(got[0]["author"], "柚月裕子")
+        self.assertEqual(got[0]["published"], "2026-10-21")
+        self.assertEqual(got[0]["link"], "https://booklog.jp/item/1/4122078504")
+        self.assertEqual(got[1]["title"], "誓いの証言 & 続編")
+
+    def test_no_date_block_skipped(self):
+        chunk = BOOKLOG_FIXTURE.replace("2026年10月21日", "発売日未定")
+        self.assertEqual(bm.booklog_parse(chunk), [])
+
+
+class NewBooksTest(unittest.TestCase):
+    def test_read_marker_uses_title_match(self):
+        books = [book_rec(id=1, title="風に立つ", book_page=100)]
+        authors = [{"author": "柚月裕子", "records": 1}]
+        orig = bm.get_html
+        bm.get_html = lambda url: BOOKLOG_FIXTURE
+        try:
+            rows = bm.new_books_for_authors(books, authors, lookback=24)
+        finally:
+            bm.get_html = orig
+        self.assertEqual(rows[0]["read"], True)
+        self.assertEqual(rows[0]["published"], "2026-10-21")
 
 
 if __name__ == "__main__":
