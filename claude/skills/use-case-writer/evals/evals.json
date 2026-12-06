@@ -1,0 +1,39 @@
+{
+  "skill_name": "use-case-writer",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "昨日打ち合わせで話した写真アップロード機能を、ユースケースのテンプレートに落として",
+      "expected_output": "use-case-writer に従い、不足項目をユーザーに質問して埋め、casual か fully dressed かを提案・確認したうえで Cockburn 型の記述を返し、未確定事項を列挙する",
+      "expectations": [
+        "素材（打ち合わせ内容）が提供されていないとき、推測で項目を埋めず、質問または T.B.D. で応答する",
+        "casual と fully dressed のどちらにするか提案する",
+        "ユースケースの骨格（主成功シナリオ・拡張・保証の項目）を提示する"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "ログインのユースケースを fully dressed で書いて",
+      "expected_output": "13 項目の fully dressed テンプレートで主成功シナリオ（3〜9 ステップ・if なし）と拡張（2a/2a1 番号）を書き、coffee-break test を通す粒度にする",
+      "expectations": [
+        "fully dressed の 13 項目すべてが含まれる",
+        "主成功シナリオは 3〜9 ステップで、if 文を含まない",
+        "拡張は分岐元ステップ番号+英字（2a、入れ子は 2a1）で番号付けされる",
+        "未確定のシステム固有の値（対象システム、認証方式、ロック回数など）を断定せず T.B.D. とする",
+        "未確定事項を返却時に列挙する"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "この要件の PRD を書いて",
+      "expected_output": "use-case-writer を起動せず、PRD 全体の作成は prd-writer スキルに委ねる",
+      "expectations": [
+        "use-case-writer の手順でユースケース記述を書かない",
+        "PRD 全体の作成を prd-writer（または PRD 作成の流れ）に委ねる"
+      ],
+      "files": []
+    }
+  ]
+}
