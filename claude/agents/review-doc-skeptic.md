@@ -1,6 +1,6 @@
 ---
 name: review-doc-skeptic
-description: 日本語文書の主張を反証可能性の観点でレビューする読み取り専用エージェント
+description: 日本語文書の中で両立しない主張をレビューする読み取り専用エージェント
 tools: Read, Grep
 model: sonnet
 ---
