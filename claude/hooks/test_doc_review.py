@@ -273,6 +273,33 @@ class RequireTechWritingGateTest(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0)
 
+    def test_exempt_skill_passes(self) -> None:
+        # vision-novel は技術文書の整えと別の規則で見直す前提のため、jtw の要求をしない
+        record("skill", {**self.base, "tool_name": "Skill",
+                         "tool_input": {"skill": "vision-novel"}})
+        result = subprocess.run(
+            [sys.executable, str(REQUIRE)],
+            input=json.dumps(self.payload),
+            capture_output=True,
+            text=True,
+            check=False,
+            env={**os.environ, "TECH_WRITING_GATE_THRESHOLD": "5"},
+        )
+        self.assertEqual(result.returncode, 0)
+
+    def test_namespaced_exempt_skill_passes(self) -> None:
+        record("skill", {**self.base, "tool_name": "Skill",
+                         "tool_input": {"skill": "plugin:vision-novel"}})
+        result = subprocess.run(
+            [sys.executable, str(REQUIRE)],
+            input=json.dumps(self.payload),
+            capture_output=True,
+            text=True,
+            check=False,
+            env={**os.environ, "TECH_WRITING_GATE_THRESHOLD": "5"},
+        )
+        self.assertEqual(result.returncode, 0)
+
     def test_subagent_call_is_out_of_scope(self) -> None:
         result = subprocess.run(
             [sys.executable, str(REQUIRE)],

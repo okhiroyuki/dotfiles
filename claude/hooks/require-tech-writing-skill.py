@@ -19,6 +19,8 @@ import importlib.util
 from pathlib import Path
 
 SKILL_NAME = "japanese-tech-writing"
+# これらのスキルが起動済みなら、技術文書の整えとは別の規則で見直す前提なので要求しない。
+EXEMPT_SKILLS = {"vision-novel"}
 DEFAULT_THRESHOLD = 400
 JAPANESE_CHAR = re.compile(r"[぀-ヿ一-鿿]")
 TARGET_SUFFIXES = (".md", ".markdown")
@@ -117,6 +119,11 @@ def main() -> int:
         state = {"written": [], "skills": []}
     if any(
         skill.rsplit(":", 1)[-1] == SKILL_NAME
+        for skill in state.get("skills", [])
+    ):
+        return 0
+    if any(
+        skill.rsplit(":", 1)[-1] in EXEMPT_SKILLS
         for skill in state.get("skills", [])
     ):
         return 0
