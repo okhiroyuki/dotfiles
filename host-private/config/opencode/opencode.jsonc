@@ -151,7 +151,7 @@
     "servers": {
       "1password": {
         "type": "local",
-        "command": ["1password-mcp"],
+        "command": ["/Applications/1Password.app/Contents/MacOS/1password-mcp"],
         "enabled": true
       },
       "changedetection": {
@@ -168,5 +168,8 @@
     "title": {
       "model": "opencode-go/glm-5.3-flash"
     }
+  },
+  "experimental": {
+    "mcp_apps": true
   }
 }
