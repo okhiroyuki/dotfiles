@@ -9,8 +9,7 @@
   },
   "excludes": [
     "**/*-lock.json",
-    "**/*-lock.yaml",
-    "vision-novel-admin-console.md"
+    "**/*-lock.yaml"
   ],
   "plugins": [
     "https://plugins.dprint.dev/json-0.28.3.wasm",
