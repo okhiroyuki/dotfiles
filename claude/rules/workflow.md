@@ -9,7 +9,7 @@ description: 作業のライフサイクルに沿った規律。着手前・書�
 
 ## 着手前
 
-- 曖昧な依頼は thinking.md の手順で /dig を提案する
+- 曖昧な依頼は thinking.md の手順で /dig:dig を提案する
 - 新しいテーマの作業は llm-wiki.md の手順で既存知見を検索する
 - 重要な設計判断・技術的意思決定・複雑な提案では、結論を出す前に critical-thinking スキルを起動する
 
