@@ -1,5 +1,8 @@
 ## 日本語の文章作成
 
+- 新規にまとまった日本語文書（README・設計メモ・Wiki など）を作るときは、書き始める前に `cognitive-load-docs` スキルを起動し、情報構造を設計してから本文を書く
+  - `japanese-tech-writing` より先に起動する。既存文書の追記・修正では起動しない
+  - `prd-writer` や `use-case-writer` のようにテンプレートで構成が固定される文書では起動しない
 - 日本語の文章を書く・推敲するときは、書き始める前に必ず `japanese-tech-writing` スキルを起動し、その規則に従う
   - 対象: README・設計メモ・PRD・Wiki・llm-wiki のページ・PR の説明・Issue 本文・Slack や Confluence への投稿文など、まとまった文章全般
   - 新規作成と既存文書の修正のどちらにも適用する

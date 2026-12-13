@@ -209,11 +209,16 @@ class RequireTechWritingGateTest(unittest.TestCase):
             "session_id": f"s-{uuid.uuid4()}",
             "prompt_id": f"p-{uuid.uuid4()}",
         }
+        self.tmp = tempfile.TemporaryDirectory()
+        self.new_doc = Path(self.tmp.name) / "new.md"
         self.payload = {
             **self.base,
             "tool_name": "Edit",
             "tool_input": {"file_path": "/tmp/doc.md", "new_string": "あいうえおかき"},
         }
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
 
     def gate(self, **overrides) -> int:
         return run_hook(REQUIRE, [], {**self.payload, **overrides}).returncode
@@ -309,6 +314,50 @@ class RequireTechWritingGateTest(unittest.TestCase):
             check=False,
             env={**os.environ, "TECH_WRITING_GATE_THRESHOLD": "5"},
         )
+        self.assertEqual(result.returncode, 0)
+
+    def new_file_result(self, skills: list[str]) -> subprocess.CompletedProcess:
+        for skill in skills:
+            record("skill", {**self.base, "tool_name": "Skill",
+                             "tool_input": {"skill": skill}})
+        payload = {
+            **self.base,
+            "tool_name": "Write",
+            "tool_input": {"file_path": str(self.new_doc), "content": "あいうえおかき"},
+        }
+        return subprocess.run(
+            [sys.executable, str(REQUIRE)],
+            input=json.dumps(payload),
+            capture_output=True,
+            text=True,
+            check=False,
+            env={**os.environ, "TECH_WRITING_GATE_THRESHOLD": "5"},
+        )
+
+    def test_blocks_new_file_without_structure_skill(self) -> None:
+        # 新規ファイルへの Write は、jtw に加えて構成設計スキルの起動も要求する
+        result = self.new_file_result(["japanese-tech-writing"])
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("cognitive-load-docs", result.stderr)
+
+    def test_new_file_with_structure_skill_passes(self) -> None:
+        result = self.new_file_result(["japanese-tech-writing", "cognitive-load-docs"])
+        self.assertEqual(result.returncode, 0)
+
+    def test_new_file_with_template_skill_passes(self) -> None:
+        # prd-writer はテンプレートで構成が固定されるため、構成設計の起動を要求しない
+        result = self.new_file_result(["japanese-tech-writing", "prd-writer"])
+        self.assertEqual(result.returncode, 0)
+
+    def test_new_file_with_exempt_skill_passes(self) -> None:
+        # vision-novel は構成設計・文章の整えどちらも別規則なので、どちらも要求しない
+        result = self.new_file_result(["vision-novel"])
+        self.assertEqual(result.returncode, 0)
+
+    def test_existing_file_write_does_not_require_structure_skill(self) -> None:
+        # 既存ファイルへの上書き Write は構成設計を要求しない
+        self.new_doc.write_text("既存", encoding="utf-8")
+        result = self.new_file_result(["japanese-tech-writing"])
         self.assertEqual(result.returncode, 0)
 
 
