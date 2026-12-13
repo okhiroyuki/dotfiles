@@ -1,9 +1,9 @@
 #!/bin/bash
-# update-plugins.sh を毎朝 9:00 に実行する launchd エージェントを登録する(macOS 専用)。
+# update-plugins.sh を毎朝 10:00 に実行する launchd エージェントを登録する(macOS 専用)。
 # rcm は ~/Library にリンクを張れないため、plist はこのスクリプトが生成して配置する。
 # 再実行すると plist を作り直して登録し直す。--uninstall で登録を解除して plist を消す。
 # - launchd はシェルの PATH を読まないため、claude と jq の場所を PATH に明示する
-# - スリープ中に 9:00 を過ぎた場合は復帰時に実行される(電源オフ中の分は実行されない)
+# - スリープ中に 10:00 を過ぎた場合は復帰時に実行される(電源オフ中の分は実行されない)
 # - ログは ~/Library/Logs/claude-plugin-update.log に追記される
 
 set -eu
@@ -56,7 +56,7 @@ cat >"$plist" <<EOF
     <key>StartCalendarInterval</key>
     <dict>
         <key>Hour</key>
-        <integer>9</integer>
+        <integer>10</integer>
         <key>Minute</key>
         <integer>0</integer>
     </dict>
@@ -70,5 +70,5 @@ EOF
 
 plutil -lint "$plist" >/dev/null
 launchctl bootstrap "$domain" "$plist"
-echo "登録した: $label(毎日 9:00、ログ: $log)"
+echo "登録した: $label(毎日 10:00、ログ: $log)"
 echo "すぐ試すときは: launchctl kickstart $domain/$label"

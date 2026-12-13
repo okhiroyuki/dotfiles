@@ -152,7 +152,7 @@ description = "Claude Codeのプラグインマーケットプレイスとuser�
 run = "scripts/update-plugins.sh"
 
 [tasks."schedule:plugins"]
-description = "Claude Codeのプラグイン更新を毎朝9:00に実行するlaunchdエージェントを登録する（macOS）"
+description = "Claude Codeのプラグイン更新を毎朝10:00に実行するlaunchdエージェントを登録する（macOS）"
 run = "scripts/install-plugin-update-schedule.sh"
 
 [tasks.check]
