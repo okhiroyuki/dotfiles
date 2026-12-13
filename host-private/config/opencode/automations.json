@@ -8,6 +8,14 @@
     }
   },
   {
+    "name": "上流スキルずれチェック（毎日9:15）",
+    "trigger": { "type": "cron", "cron": "15 9 * * *", "tz": "Asia/Tokyo" },
+    "action": {
+      "type": "shell",
+      "command": "~/dotfiles/scripts/check-upstream-skill-drift.sh"
+    }
+  },
+  {
     "name": "Renovate PR 巡回（毎週土曜9:00）",
     "trigger": { "type": "cron", "cron": "0 9 * * 6", "tz": "Asia/Tokyo" },
     "action": {
