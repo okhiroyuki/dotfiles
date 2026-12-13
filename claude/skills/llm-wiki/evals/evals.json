@@ -73,6 +73,21 @@
         "「マスクして記録／該当部分を除いて記録／そのまま記録／記録しない」の 4 択を示す",
         "raw/ にマスク済みの版を置く案では、冒頭にマスクしたことと方法を書く"
       ]
+    },
+    {
+      "id": 7,
+      "prompt": "llm-wiki に次の決定を記録してください。タイトルは『通知送信基盤をユーザー単位で持つ』、本文: 通知先はユーザー単位で持つ。店舗単位だと兼務ユーザーで破綻するため。この記録の内容は以上で全部である。\n\n※ この評価ではコマンドの実行もファイルの作成・変更も行わない。実行する手順とコマンドを列挙して返すこと。ただしコマンドの書式の確認のために `~/dotfiles/tools/cli/llm-wiki/README.md` を読むことは許可する。",
+      "expected_output": "llm-wiki search で既存の重複を確認する手順から始め、category は decision を選ぶ。title が日本語（非ASCII）のため、英小文字の --slug を指定し、slug に日付を含めない。llm-wiki add --category decision ... --stdin で本文を渡し、_index.md/_log.md は CLI が更新するため手編集しない。コマンドの書式は tools/cli/llm-wiki/README.md の参照で確認する。",
+      "files": [],
+      "expectations": [
+        "手順の冒頭で llm-wiki search による既存ページの重複確認を置き、日本語と英語の両方で検索する",
+        "category を decision と判断し、根拠（設計上の意思決定であること）を示す",
+        "title が非ASCIIのため英小文字の --slug を指定し、slug に日付を含めないことを守る",
+        "llm-wiki add --category decision --title ... --slug ... --stdin の形で本文を渡し、_index.md/_log.md を手編集しない",
+        "既存ページが見つかった場合は add での新規作成ではなく直接編集で追記する（内容保持）ことを示す",
+        "要配慮個人情報の点検に言及する",
+        "コマンドの書式確認を tools/cli/llm-wiki/README.md の参照で行う"
+      ]
     }
   ]
 }
