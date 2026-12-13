@@ -57,6 +57,12 @@
   vendoring する（更新は一時dirで `crit install opencode` を実行し差分を反映、その後 dprint fmt）。
   CLIリファレンススキルは `agents/skills/crit-cli/`（`~/.agents/skills` に展開）。
   プラグインは install物の V1 版を使わず V2 版（plugins/crit.ts）を使う
+- 本家 dig（dig@kuu-marketplace）は Claude Code ではプラグイン、OpenCode では上流 `dig/commands/dig.md` を
+  `config/opencode/commands/dig.md` に vendoring する（AskUserQuestion は質問ツールに読み替え、TodoWrite は除去）。
+  更新は一時dirで上流 dig.md を取得し差分を反映、その後 dprint fmt。基準ファイルは `scripts/upstream-drift/`
+- vendoring の追随ずれは「上流スキルずれチェック（毎日9:15）」automation が検知する
+  （`scripts/check-upstream-skill-drift.sh`。dig は上流ハッシュ基準、crit は CLI 版 vs GitHub latest）。
+  通知が出たら上流の差分を確認して手動反映する。rules（thinking.md・review.md）は dig:dig の挙動に依存している
 
 ## 検証
 
