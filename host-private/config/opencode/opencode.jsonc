@@ -155,12 +155,21 @@
         "enabled": true
       },
       "changedetection": {
-        "type": "remote",
-        "url": "http://localhost:5050/mcp/v1",
-        "oauth": false,
-        "headers": {
-          "Authorization": "Bearer {env:ChangeDetection}"
-        }
+        "type": "local",
+        "command": [
+          "/opt/homebrew/bin/op",
+          "run",
+          "--env-file",
+          "{env:HOME}/.config/opencode/env/opencode.env",
+          "--",
+          "{env:HOME}/.local/share/mise/shims/npx",
+          "-y",
+          "mcp-remote",
+          "http://localhost:5050/mcp/v1",
+          "--header",
+          "Authorization: Bearer ${ChangeDetection}"
+        ],
+        "pool": true
       },
       "browse": {
         "type": "local",
