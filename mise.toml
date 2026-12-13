@@ -148,8 +148,12 @@ description = "sembleをグローバルコマンドとしてインストール�
 run = "scripts/install-semble.sh"
 
 [tasks."update:plugins"]
-description = "Claude Codeのプラグインマーケットプレイスと有効化済みプラグインを更新する"
+description = "Claude Codeのプラグインマーケットプレイスとuserスコープの全プラグインを更新する"
 run = "scripts/update-plugins.sh"
+
+[tasks."schedule:plugins"]
+description = "Claude Codeのプラグイン更新を毎朝9:00に実行するlaunchdエージェントを登録する（macOS）"
+run = "scripts/install-plugin-update-schedule.sh"
 
 [tasks.check]
 description = "CI相当の全チェック（lint + test）"
