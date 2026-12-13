@@ -4,7 +4,7 @@
     "trigger": { "type": "cron", "cron": "0 9 * * *", "tz": "Asia/Tokyo" },
     "action": {
       "type": "shell",
-      "command": "/Users/okhiroyuki/dotfiles/scripts/check-opencode-drift.sh"
+      "command": "~/dotfiles/scripts/check-opencode-drift.sh"
     }
   },
   {

@@ -21,9 +21,9 @@
     "external_directory": {
       "~/.config/opencode": "allow",
       "~/.config/opencode/**": "allow",
-      "/Users/okhiroyuki/.config/opencode": "allow",
-      "/Users/okhiroyuki/.config/opencode/**": "allow",
-      "/Users/okhiroyuki/.config/opencode/auth.json": "deny",
+      "{env:HOME}/.config/opencode": "allow",
+      "{env:HOME}/.config/opencode/**": "allow",
+      "{env:HOME}/.config/opencode/auth.json": "deny",
       "~/.config/opencode/auth.json": "deny"
     },
     "read": {
@@ -165,10 +165,10 @@
       "browse": {
         "type": "local",
         "command": [
-          "/Users/okhiroyuki/.local/bin/browse",
+          "{env:HOME}/.local/bin/browse",
           "mcp"
         ],
-        "cwd": "/Users/okhiroyuki",
+        "cwd": "~",
         "pool": true,
         "environment": {
           "OPENCODE_BROWSER_RUNTIME": "auto-update"

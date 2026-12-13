@@ -35,7 +35,7 @@
   },
   "context_servers": {
     "browse": {
-      "command": "/Users/okhiroyuki/.local/bin/browse",
+      "command": "browse",
       "args": [
         "mcp"
       ]
