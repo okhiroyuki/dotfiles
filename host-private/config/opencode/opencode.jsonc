@@ -161,6 +161,18 @@
         "headers": {
           "Authorization": "Bearer {env:ChangeDetection}"
         }
+      },
+      "browse": {
+        "type": "local",
+        "command": [
+          "/Users/okhiroyuki/.local/bin/browse",
+          "mcp"
+        ],
+        "cwd": "/Users/okhiroyuki",
+        "pool": true,
+        "environment": {
+          "OPENCODE_BROWSER_RUNTIME": "auto-update"
+        }
       }
     }
   },

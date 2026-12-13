@@ -33,4 +33,12 @@
     "light": "One Light",
     "dark": "One Dark",
   },
+  "context_servers": {
+    "browse": {
+      "command": "/Users/okhiroyuki/.local/bin/browse",
+      "args": [
+        "mcp"
+      ]
+    }
+  },
 }
