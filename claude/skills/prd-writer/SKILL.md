@@ -1,6 +1,6 @@
 ---
 name: prd-writer
-description: Writes, drafts, or restructures a PRD (要件定義書 / プロダクト要求仕様書) in Japanese using a fixed 11-section template — summary, background/problem, goals & success metrics, stakeholders, timeline & scope, system overview, user scenarios, screen mockups, prerequisites/constraints, open issues, Q&A log. MUST trigger on any request to produce a PRD, including phrasings like "PRDを書いて/作って/まとめて", "この機能アイデアを要件ドキュメントにして", "既存のPRDをテンプレートに合わせて整形して" — even without the literal word "PRD" when the ask is a Why/What-level requirements doc for stakeholders and engineers. Interviews the user section by section instead of guessing, keeps content at Why/What only and never How (no tech stack, architecture, or implementation approach), and refines prose sections via the japanese-tech-writing skill. Do not use for single use-case descriptions or plain user-story lists (use-case-writer's job), technical design docs, architecture decision records (ADR), meeting notes, or after-the-fact documentation of an already-shipped feature.
+description: Writes, drafts, or restructures a PRD (要件定義書 / プロダクト要求仕様書) in Japanese using a fixed 12-section template — summary, background/problem, goals & success metrics, stakeholders, timeline & scope, system overview, requirements, user scenarios, screen mockups, prerequisites/constraints, open issues, Q&A log. MUST trigger on any request to produce a PRD, including phrasings like "PRDを書いて/作って/まとめて", "この機能アイデアを要件ドキュメントにして", "既存のPRDをテンプレートに合わせて整形して" — even without the literal word "PRD" when the ask is a Why/What-level requirements doc for stakeholders and engineers. Interviews the user section by section instead of guessing, keeps content at Why/What only and never How (no tech stack, architecture, or implementation approach), and refines prose sections via the japanese-tech-writing skill. Do not use for single use-case descriptions or plain user-story lists (use-case-writer's job), technical design docs, architecture decision records (ADR), meeting notes, or after-the-fact documentation of an already-shipped feature.
 model: opus
 ---
 
@@ -22,7 +22,7 @@ model: opus
 
 セクション構成は [references/template.md](references/template.md) に固定されている。順序・見出し・表の列を変えない。
 
-セクション順: サマリー → 背景・問題定義 → 目標・成功指標 → 関係者 → タイムラインとスコープ → システム概要 → ユーザーシナリオ → 画面イメージ → 前提条件・依存関係・制約 → オープンイシュー → Q&A・意思決定ログ
+セクション順: サマリー → 背景・問題定義 → 目標・成功指標 → 関係者 → タイムラインとスコープ → システム概要 → 要件 → ユーザーシナリオ → 画面イメージ → 前提条件・依存関係・制約 → オープンイシュー → Q&A・意思決定ログ
 
 ## 進め方
 
@@ -53,7 +53,7 @@ model: opus
 
 ## 成功基準
 
-- 全 11 セクションが揃っている（画面イメージのみ TODO で許容）
+- 全 12 セクションが揃っている（画面イメージのみ TODO で許容）
 - サマリーが 3〜5 行で、関係者が読んで概要を把握できる
 - 目標・成功指標の表に数値 KPI が入っている（「TBD」の場合はオープンイシューに記載されている）
 - スコープ外が具体的に列挙されている（空欄のまま提出していない）
