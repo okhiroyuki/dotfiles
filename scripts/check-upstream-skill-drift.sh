@@ -18,20 +18,15 @@ notify() {
 }
 
 # 完了結果をスマホ(ntfy)に通知する。失敗しても監視の exit code は変えない
-# priority: ok は low、異常は high
+# JSON形式の publish は 400 になったため、本文はプレーンテキストで送る
+# 先頭の絵文字で ok(ok/問題なし) と異常(rotating_light) を区別する
 notify_phone() {
-    priority=$1
+    marker=$1
     message=$2
     topic=$(cat "${HOME}/.config/opencode/env/ntfy-topic" 2>/dev/null) || return 0
     [ -n "$topic" ] || return 0
-    payload=$("$jq_bin" -n \
-        --arg topic "$topic" \
-        --arg title "上流スキルずれチェック" \
-        --arg message "$message" \
-        --arg priority "$priority" \
-        '{topic: $topic, title: $title, message: $message, priority: $priority}')
-    /usr/bin/curl -fsS -m 10 -H 'Content-Type: application/json' \
-        -d "$payload" https://ntfy.sh/ >/dev/null 2>&1 || true
+    /usr/bin/curl -fsS -m 10 -H "Title: Upstream skill drift check" \
+        -d "${marker} ${message}" "https://ntfy.sh/${topic}" >/dev/null 2>&1 || true
 }
 
 baselines_dir="$(dirname "$0")/upstream-drift"
@@ -45,7 +40,7 @@ drift=""
 dig_hash=$(curl -fsSL "$dig_url" 2>/dev/null | shasum -a 256 | cut -d' ' -f1)
 if [ -z "$dig_hash" ]; then
     notify "dig の取得失敗"
-    notify_phone "high" "dig の取得失敗"
+    notify_phone "🚨" "dig の取得失敗"
     printf 'error: dig の取得失敗\n'
     exit 1
 fi
@@ -65,7 +60,7 @@ crit_local=$(crit --version 2>/dev/null | sed -n 's/^crit \([0-9.]*\).*/\1/p')
 crit_latest=$(curl -fsSL "$crit_latest_url" 2>/dev/null | "$jq_bin" -r '.tag_name // empty' | sed 's/^v//')
 if [ -z "$crit_local" ] || [ -z "$crit_latest" ]; then
     notify "crit の版の取得失敗"
-    notify_phone "high" "crit の版の取得失敗 local=${crit_local} latest=${crit_latest}"
+    notify_phone "🚨" "crit の版の取得失敗 local=${crit_local} latest=${crit_latest}"
     printf 'error: crit の版の取得失敗 local=%s latest=%s\n' "$crit_local" "$crit_latest"
     exit 1
 fi
@@ -75,10 +70,10 @@ fi
 
 if [ -n "$drift" ]; then
     notify "$drift"
-    notify_phone "high" "上流ずれ: ${drift}"
+    notify_phone "🚨" "上流ずれ: ${drift}"
     printf 'drift: %s\n' "$drift"
     exit 1
 fi
 
-notify_phone "low" "問題なし (crit ${crit_local})"
+notify_phone "✅" "問題なし (crit ${crit_local})"
 printf 'ok: 上流と一致(crit %s)\n' "$crit_local"
