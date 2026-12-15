@@ -99,7 +99,13 @@ llm-wiki add --category session --title "設計レビュー 議事メモ" --slug
 python3 tools/cli/llm-wiki/search_eval.py                 # 人間可読
 python3 tools/cli/llm-wiki/search_eval.py --json          # 機械可読
 python3 tools/cli/llm-wiki/search_eval.py --gold <path>   # 評価セットを指定
+python3 tools/cli/llm-wiki/search_eval.py --engine qmd-vec # qmd の埋め込み検索で測る
 ```
+
+`--engine` は `semble`（既定）・`qmd-vec`・`qmd-bm25` から選ぶ。
+qmd は `wiki` コレクション（`~/Documents/llm-wiki` の `wiki/**/*.md`）を検索する。
+各クエリの実行時間・CPU 時間・ピークメモリ・GPU 使用率も出力する。
+GPU 使用率はマシン全体の値なので、他に GPU を使う処理がない状態で測る。
 
 wiki の中身はマシンごとに違うため、評価セットは次の順で探す。
 
