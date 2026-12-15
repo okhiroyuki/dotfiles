@@ -11,14 +11,15 @@ plugin_version_file="${HOME}/.config/opencode/node_modules/@opencode/plugin/pack
 ntfy_topic_file="${HOME}/.config/opencode/env/ntfy-topic"
 
 # 完了結果をスマホ(ntfy)に通知する。失敗しても監視の exit code は変えない
-# JSON形式の publish は 400 になったため、本文はプレーンテキストで送る
-# 先頭の絵文字で ok(ok/問題なし) と異常(rotating_light) を区別する
+# プレーンテキストで送り、ok は priority low(無音)、異常は high にする
 notify_phone() {
-    marker=$1
-    message=$2
+    priority=$1
+    marker=$2
+    message=$3
     topic=$(cat "$ntfy_topic_file" 2>/dev/null) || return 0
     [ -n "$topic" ] || return 0
     /usr/bin/curl -fsS -m 10 -H "Title: OpenCode drift check" \
+        -H "Priority: ${priority}" \
         -d "${marker} ${message}" "https://ntfy.sh/${topic}" >/dev/null 2>&1 || true
 }
 
@@ -33,17 +34,17 @@ missing=""
 
 if [ -n "$missing" ]; then
     /usr/bin/osascript -e "display notification \"版の取得失敗: ${missing}\" with title \"OpenCode 版ずれチェック\"" >/dev/null 2>&1
-    notify_phone "🚨" "版の取得失敗: ${missing}"
+    notify_phone "high" "🚨" "版の取得失敗: ${missing}"
     printf 'error: 版の取得失敗 %s\n' "$missing"
     exit 1
 fi
 
 if [ "$binary" != "$service" ] || [ "$binary" != "$plugin" ]; then
     /usr/bin/osascript -e "display notification \"本体 ${binary} / サービス ${service} / plugin ${plugin}\" with title \"OpenCode 版ずれ\"" >/dev/null 2>&1
-    notify_phone "🚨" "版ずれ: 本体 ${binary} / サービス ${service} / plugin ${plugin}"
+    notify_phone "high" "🚨" "版ずれ: 本体 ${binary} / サービス ${service} / plugin ${plugin}"
     printf 'drift: binary=%s service=%s plugin=%s\n' "$binary" "$service" "$plugin"
     exit 1
 fi
 
-notify_phone "✅" "問題なし (opencode ${binary})"
+notify_phone "low" "✅" "問題なし (opencode ${binary})"
 printf 'ok: %s\n' "$binary"
