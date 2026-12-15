@@ -43,6 +43,8 @@
     "parse": "allow",
     "semble_search": "allow",
     "semble_find_related": "allow",
+    "qmd_vsearch": "allow",
+    "qmd_search": "allow",
     "webfetch": "deny",
     "bash": {
       "*": "ask",

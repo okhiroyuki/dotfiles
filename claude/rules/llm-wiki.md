@@ -11,4 +11,7 @@ description: 新しいテーマの作業に着手する前にllm-wikiで既存�
 - 日本語の検索語に加えて、同じ内容の英語の検索語（例：`offline network-outage`）でも 1 回検索する。
   semble の BM25 は英数字の語しか索引しないため、ページの英語のファイル名には英語でしか当たらない
 - 見つからないことも正常な結果として、そのまま作業を進める
+- 試験運用: `llm-wiki search`（semble）で正解が見つからないときは、第2ルートとして
+  `qmd vsearch "<日本語の自然文>"` を使える（qmd＋Qwen3-Embedding-0.6Bのローカル埋め込み）。
+  結果の `qmd://wiki/<relpath>` は `~/Documents/llm-wiki/<relpath>` に対応し、`llm-wiki read` で読む
 - 記録する側（何をどのカテゴリにどう書くか）の判断は `llm-wiki` スキルが担当する
