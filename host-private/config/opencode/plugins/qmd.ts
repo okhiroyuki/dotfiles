@@ -36,7 +36,7 @@ export default Plugin.define({
       editor.add({
         name: "qmd_vsearch",
         description:
-          "Semantic vector search via the qmd CLI (Qwen3-Embedding-0.6B, local GGUF). Best for Japanese natural-language queries. Results carry paths like qmd://wiki/<relpath>; map them to ~/Documents/llm-wiki/<relpath> and read the page with `llm-wiki read`. Use as a second route when `llm-wiki search` (semble) misses.",
+          "Semantic vector search via the qmd CLI (Qwen3-Embedding-0.6B, local GGUF). Runs embedding-only mode (`query 'vec: …' --no-rerank`): no query-expansion or reranking model is loaded, ~0.7s per call. Best for Japanese natural-language queries. Results carry paths like qmd://wiki/<relpath>; map them to ~/Documents/llm-wiki/<relpath> and read the page with `llm-wiki read`. Use as a second route when `llm-wiki search` (semble) misses.",
         input: {
           type: "object",
           properties: qmdProperties(),
@@ -45,7 +45,7 @@ export default Plugin.define({
         },
         async execute(input) {
           const args = input as QmdArgs
-          const argv = ["vsearch", args.query, "--json"]
+          const argv = ["query", `vec: ${args.query}`, "--no-rerank", "--json"]
           if (args.top_k != null) argv.push("-n", String(args.top_k))
           if (args.collection) argv.push("-c", args.collection)
           return { content: await runQmd(argv) }
