@@ -39,6 +39,7 @@
     "todowrite": "allow",
     "question": "allow",
     "ax": "allow",
+    "ntfy": "allow",
     "parse": "allow",
     "semble_search": "allow",
     "semble_find_related": "allow",
