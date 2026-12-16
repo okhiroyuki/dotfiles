@@ -170,3 +170,6 @@ tools/extensions/vscode/**/*.vsix
 
 # Swift Package Manager のビルドキャッシュ（swift build の生成物）
 .build/
+
+# qmd が設定ファイル（config/qmd/index.yml）のリンク先の横に作るロック用の SQLite
+config/qmd/*.lock.sqlite*
