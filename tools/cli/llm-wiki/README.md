@@ -29,20 +29,28 @@ llm-wiki config set-root ~/Documents/llm-wiki
 
 ### qmd の設定
 
-qmd の設定ファイルは dotfiles の `config/qmd/index.yml` で、`rcup` で `~/.config/qmd/index.yml` にリンクする。
-このファイルが `wiki` コレクションと埋め込みモデルを決めている。
+qmd の設定はテンプレート `config/qmd/index.yml.template` から生成する。このファイルが `wiki` コレクションと埋め込みモデルを決めている。
+
+```sh
+mise run gen:qmd-config
+```
+
+`mise run setup` の depends にも組み込んであるため、新マシン構築時は個別実行が不要である。
 
 - `wiki` コレクションは `~/Documents/llm-wiki` の `wiki/**/*.md` を対象にし、`_index.md` と `_log.md` を除く。
   この 2 文書は `llm-wiki add` のたびに書き換わり、対象に含めるとページを 1 つ足すごとに全体を埋め込み直すことになる
-- qmd はパスの `~` を展開しないため、`path` にはホームの絶対パスを書いている。ホームが違うマシンでは書き換える
+- qmd はパスの `~` を展開しないため、テンプレートには `%%HOME%%` プレースホルダを書いてあり、
+  生成スクリプトがマシンのホームの絶対パスに置換する。HOME が違うマシンでは生成の再実行で済む
 - 埋め込みモデルは `models.embed` の Qwen3-Embedding-0.6B。環境変数 `QMD_EMBED_MODEL` より設定ファイルが優先される
-- qmd は設定ファイルのリンク先の横にロック用の `index.yml.lock.sqlite` を作る。gitignore と `rcrc` の `EXCLUDES` で除いている
+- 生成した `~/.config/qmd/index.yml` はリポジトリ外の実ファイルで、rcup のリンク対象にならない
+  よう rcrc の EXCLUDES で除いている。qmd は設定ファイルの横にロック用の `index.yml.lock.sqlite` を作るが、
+  リポジトリ外なので gitignore 対象ではない
 
 qmd を入れて最初の埋め込みを作るまでの手順は次のとおりである。最初の `qmd embed` はモデルの取得を含めて 10 分以上かかる。
 
 ```sh
 npm install -g @tobilu/qmd
-rcup        # 私用マシンでは rcup -B private
+mise run gen:qmd-config
 qmd update
 qmd embed
 ```

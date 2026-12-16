@@ -1,6 +1,9 @@
+# qmd の設定のテンプレート。scripts/gen-qmd-config.sh が下の path のプレースホルダを
+# マシンのホームの絶対パスに置換して ~/.config/qmd/index.yml に生成する。qmd はパスの
+# ~ を展開しないため、実パスでの生成が必要。
 collections:
   wiki:
-    path: /Users/hiroyuki_okada/Documents/llm-wiki
+    path: %%HOME%%/Documents/llm-wiki
     pattern: wiki/**/*.md
     ignore:
       - wiki/_index.md
