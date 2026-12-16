@@ -343,7 +343,8 @@ class SearchLiteralTest(WikiFixture):
         out = json.dumps({"query": "q", "results": semble_results})
         env = dict(os.environ, XDG_CONFIG_HOME=str(self.xdg), FAKE_SEMBLE_OUT=out,
                    PATH="%s%s%s" % (self.bindir, os.pathsep, os.environ.get("PATH", "")))
-        return subprocess.run([sys.executable, str(SCRIPT), "search", *args],
+        # 完全一致の併用は semble の経路で検証する。qmd は QmdSearchTest で扱う
+        return subprocess.run([sys.executable, str(SCRIPT), "search", "--engine", "semble", *args],
                               capture_output=True, text=True, env=env)
 
     @staticmethod
@@ -383,6 +384,113 @@ class SearchLiteralTest(WikiFixture):
         r = self.search("ラック", "--", "--format", "text", semble_results=[self.hit("Concepts/a.md")])
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertNotIn("ADR-005", r.stdout)
+
+
+FAKE_QMD = """#!/usr/bin/env python3
+import os, sys
+args = sys.argv[1:]
+with open(os.environ["FAKE_QMD_LOG"], "a") as f:
+    f.write(" ".join(args[:2]) + "\\n")
+if args[:2] == ["collection", "show"]:
+    if os.environ.get("FAKE_QMD_NO_COLLECTION"):
+        sys.stderr.write("Collection not found\\n")
+        sys.exit(1)
+    print("Collection: wiki\\n  Path:     %s\\n  Pattern:  wiki/**/*.md" % os.environ["FAKE_QMD_ROOT"])
+elif args[0] == "update":
+    print("Indexed: %s new, 0 updated, 3 unchanged, 0 removed" % os.environ.get("FAKE_QMD_NEW", "0"))
+elif args[0] == "embed":
+    print("Done")
+elif args[0] == "query":
+    sys.stdout.write(os.environ["FAKE_QMD_OUT"])
+"""
+
+
+class QmdSearchTest(WikiFixture):
+    """search が qmd を使い、使えないときに semble へ戻ることを、偽の qmd と semble で検証する。"""
+
+    def setUp(self):
+        super().setUp()
+        wiki = self.root / "wiki"
+        (wiki / "Concepts" / "a.md").write_text("# A\n", encoding="utf-8")
+        self.bindir = self.base / "bin"
+        self.bindir.mkdir()
+        for name, body in (("qmd", FAKE_QMD), ("semble", FAKE_SEMBLE)):
+            fake = self.bindir / name
+            fake.write_text(body, encoding="utf-8")
+            fake.chmod(0o755)
+        self.log = self.base / "qmd.log"
+        self.log.write_text("", encoding="utf-8")
+
+    def search(self, *args, qmd_results=(), with_qmd=True, **extra_env):
+        bindir = self.bindir
+        if not with_qmd:
+            bindir = self.base / "bin-semble-only"
+            bindir.mkdir(exist_ok=True)
+            (bindir / "semble").write_text(FAKE_SEMBLE, encoding="utf-8")
+            (bindir / "semble").chmod(0o755)
+        semble_out = json.dumps({"query": "q", "results": [
+            {"file_path": "Concepts/a.md", "start_line": 1, "end_line": 1, "score": 0.01, "content": "c"}]})
+        # 本物の qmd を拾わないよう、PATH は偽のコマンドと python3 の置き場所だけにする
+        path = os.pathsep.join([str(bindir), str(Path(sys.executable).parent), "/usr/bin", "/bin"])
+        env = dict(os.environ, XDG_CONFIG_HOME=str(self.xdg), PATH=path,
+                   FAKE_QMD_LOG=str(self.log), FAKE_QMD_ROOT=str(self.root),
+                   FAKE_QMD_OUT=json.dumps(list(qmd_results)), FAKE_SEMBLE_OUT=semble_out, **extra_env)
+        return subprocess.run([sys.executable, str(SCRIPT), "search", *args],
+                              capture_output=True, text=True, env=env)
+
+    @staticmethod
+    def qhit(rel, line=8, score=0.9):
+        return {"docid": "#x", "score": score, "file": "qmd://wiki/" + rel, "line": line,
+                "title": "t", "snippet": "@@ -7,4 @@ (6 before, 9 after)\n\n# 見出し\n本文1\n本文2"}
+
+    def calls(self):
+        return self.log.read_text(encoding="utf-8").split()
+
+    def test_qmd_results_are_mapped_to_scope_relative_paths(self):
+        r = self.search("棚の組み方", "--", "-k", "2", qmd_results=[
+            self.qhit("wiki/_index.md"), self.qhit("wiki/Decisions/ADR-001-x.md"),
+            self.qhit("raw/manual.md"), self.qhit("wiki/Concepts/a.md", line=3)])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        data = json.loads(r.stdout)
+        self.assertEqual(data["engine"], "qmd")
+        # メタページと wiki/ の外の結果は除く
+        self.assertEqual([x["file_path"] for x in data["results"]],
+                         ["Decisions/ADR-001-x.md", "Concepts/a.md"])
+        self.assertEqual(data["results"][0]["content"], "# 見出し\n本文1\n本文2")
+        self.assertEqual(data["results"][1]["start_line"], 3)
+
+    def test_snippet_lines_are_limited(self):
+        r = self.search("q", "--", "--max-snippet-lines", "1",
+                        qmd_results=[self.qhit("wiki/Concepts/a.md")])
+        self.assertEqual(json.loads(r.stdout)["results"][0]["content"], "# 見出し")
+
+    def test_embed_runs_only_when_documents_changed(self):
+        self.search("q", qmd_results=[self.qhit("wiki/Concepts/a.md")])
+        self.assertNotIn("embed", self.calls())
+        self.search("q", qmd_results=[self.qhit("wiki/Concepts/a.md")], FAKE_QMD_NEW="1")
+        self.assertIn("embed", self.calls())
+
+    def test_falls_back_to_semble_without_qmd(self):
+        r = self.search("q", with_qmd=False)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["engine"], "semble")
+        self.assertIn("qmd が見つかりません", r.stderr)
+
+    def test_falls_back_to_semble_without_collection(self):
+        r = self.search("q", FAKE_QMD_NO_COLLECTION="1")
+        self.assertEqual(json.loads(r.stdout)["engine"], "semble")
+        self.assertIn("コレクションがありません", r.stderr)
+
+    def test_engine_qmd_fails_instead_of_falling_back(self):
+        r = self.search("--engine", "qmd", "q", FAKE_QMD_NO_COLLECTION="1")
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(r.stdout, "")
+
+    def test_other_scopes_use_semble(self):
+        (self.root / "raw").mkdir()
+        r = self.search("--scope", "root", "q")
+        self.assertEqual(json.loads(r.stdout)["engine"], "semble")
+        self.assertEqual(self.calls(), [])
 
 
 if __name__ == "__main__":

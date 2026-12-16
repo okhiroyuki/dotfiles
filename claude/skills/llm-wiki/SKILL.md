@@ -4,9 +4,9 @@ description: LLM-wikiに知見・メモ・決定事項を追加する。「wiki�
 model: opus
 ---
 
-wiki の実データは `~/Documents/llm-wiki/`（`wiki/`, `raw/`, `Templates/`）にある。検索インデックスは `semble` 側のグローバルキャッシュ（`~/Library/Caches/semble`）にあり、ファイル変更を自動検知するため明示的な再インデックスは不要。
+wiki の実データは `~/Documents/llm-wiki/`（`wiki/`, `raw/`, `Templates/`）にある。`llm-wiki search` は qmd の埋め込み検索を使い（索引は `~/.cache/qmd`）、qmd が使えないときは semble（索引は `~/Library/Caches/semble`）に戻す。どちらも検索のときに変更を取り込むため、明示的な再インデックスは不要。
 
-ファイル配置・`_index.md`/`_log.md` 更新・検索といった**機械的な配管はすべて `llm-wiki` CLIに委譲する**（`~/dotfiles/tools/cli/llm-wiki`、PATH 済み・任意の cwd から動く）。このスキルの役割は、**何を・どのカテゴリに・どう相互リンクして書くかの判断**と、`llm-wiki` が扱わない `raw/`・画像の取り回しに集中する。`cd` や semble の直接実行、`_index.md`/`_log.md` の手編集はしない。
+ファイル配置・`_index.md`/`_log.md` 更新・検索といった**機械的な配管はすべて `llm-wiki` CLIに委譲する**（`~/dotfiles/tools/cli/llm-wiki`、PATH 済み・任意の cwd から動く）。このスキルの役割は、**何を・どのカテゴリに・どう相互リンクして書くかの判断**と、`llm-wiki` が扱わない `raw/`・画像の取り回しに集中する。`cd` や qmd・semble の直接実行、`_index.md`/`_log.md` の手編集はしない。
 
 `~/Documents/llm-wiki/` は git リポジトリだが今後コミットは行わない（履歴は残すが更新しない。必要な場合はユーザー自身が行う）。
 
@@ -40,7 +40,7 @@ wiki の実データは `~/Documents/llm-wiki/`（`wiki/`, `raw/`, `Templates/`�
 2. **カテゴリを判断**: `decision`/`prd`/`concept`/`research`/`session` から選ぶ。新しい概念があれば `concept` を作る
 3. **要配慮個人情報を点検**: MUST: raw/ への保存と `llm-wiki add` の前に、記録する内容を [references/sensitive-info.md](references/sensitive-info.md) の基準で点検する。該当すれば書き込まずにユーザーに確認し、マスク案を添える
 4. **raw/ に資料を保存**（該当時のみ）: `raw/` は `llm-wiki` の対象外。手動で配置する。すでにあれば読むだけ。画像は「画像の扱い」に従う
-5. **本文を用意して `llm-wiki add`**: 相互リンクを本文に含める。既存ページの更新は `llm-wiki` ではなくファイルを直接編集し、内容を保持して追記する（semble 側は次回検索時に自動反映されるため再インデックス操作は不要）
+5. **本文を用意して `llm-wiki add`**: 相互リンクを本文に含める。既存ページの更新は `llm-wiki` ではなくファイルを直接編集し、内容を保持して追記する（次回の検索時に自動で反映されるため再インデックス操作は不要）
 6. 完了後、`llm-wiki add` が index/log を更新済みであることを確認する
 7. PDF 等の外部ファイルを Markdown 化して raw/に保存した場合、変換元の外部ファイルは削除する（raw/内の Markdown だけを残す）
 
@@ -58,7 +58,7 @@ PDFの内容を要約する場合も、先に全ページをMarkdown化してか
 
 ## 3. その他のワークフロー
 
-**Query（質問に答える）**: `llm-wiki search` は JSON（`file_path`/`score`/`content` スニペット）を返す。検索語は、ユーザーの問いをページタイトルやサマリーの語彙（具体名・動作・対象）に翻訳して投げる。semble の類似度は語の一致に寄るため、抽象的な言い回しのままのクエリは、内容が合うページに負ける（`search_eval.py` の既知失敗3ケースが根拠）。top1 が無関係でも正解が top-k の中に入っていることがあるため、上位数件の `file_path` とスニペットを見てから判断する。top-k 全体が無関係なら、語彙を変えて 1 回だけ問い直してよい。日本語の検索語に加えて英語の検索語でも 1 回検索する（英語のファイル名には英語でしか当たらない）。有望な `file_path` は `llm-wiki read` で全文取得し、本文中の関連リンクもたどってから回答する → 回答に `[表示テキスト](相対パス.md)` で引用を入れる
+**Query（質問に答える）**: `llm-wiki search` は JSON（`file_path`/`score`/`content` スニペット）を返す。検索語は、ユーザーの問いをページタイトルやサマリーの語彙（具体名・動作・対象）に翻訳して投げる。qmd の埋め込み検索は言い換えにも強いが、具体的な語で問うほうが確実に当たる（`search_eval.py` の具体的な問いの結果が根拠）。top1 が無関係でも正解が top-k の中に入っていることがあるため、上位数件の `file_path` とスニペットを見てから判断する。top-k 全体が無関係なら、語彙を変えて 1 回だけ問い直してよい。日本語の検索語に加えて英語の検索語でも 1 回検索する（英語のファイル名には英語でしか当たらない）。有望な `file_path` は `llm-wiki read` で全文取得し、本文中の関連リンクもたどってから回答する → 回答に `[表示テキスト](相対パス.md)` で引用を入れる
 
 **Spec（仕様・要件を作る）**: `wiki/_index.md` で関連把握 → `llm-wiki add --category decision` で ADR 作成、または既存 ADR を直接編集 → 実装前に MUST ユーザー承認
 
@@ -77,7 +77,7 @@ raw/ に Markdown を新規作成する際、画像は必ずその場でイン�
 
 - MUST NOT: Markdown化済みの `raw/` 内資料を変更・削除する（PDFからMarkdownへの初回変換と変換元PDFの削除は例外）
 - MUST NOT: 承認なしに `decided` ステータスのページを大きく書き換える
-- MUST NOT: `cd` や semble の直接実行、`_index.md`/`_log.md` の手編集（すべて `llm-wiki` 経由）
+- MUST NOT: `cd` や qmd・semble の直接実行、`_index.md`/`_log.md` の手編集（すべて `llm-wiki` 経由）
 
 ## 成功基準
 

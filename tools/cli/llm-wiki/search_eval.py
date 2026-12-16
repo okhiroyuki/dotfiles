@@ -14,7 +14,8 @@
 正解ページが root 配下に存在しないケースは「対象外」として的中率に数えない。
 
 検索エンジンは --engine で切り替え、同じ評価セットで比べられる。
-  semble   : llm-wiki search（既定）
+  llm-wiki : llm-wiki search（qmd の埋め込み検索。使えなければ semble）
+  semble   : llm-wiki search --engine semble（既定）
   qmd-vec  : qmd query "vec: <q>" --no-rerank（rules/llm-wiki.md の第2ルート）
   qmd-bm25 : qmd search（モデルを読まない BM25）
 各クエリについて、実行時間・子プロセスの CPU 時間・ピークメモリ・
@@ -57,7 +58,9 @@ def resolve_gold(arg, root: Path) -> Path:
 
 QMD_COLLECTION = "wiki"
 ENGINES = {
-    "semble": lambda q, k: ["llm-wiki", "search", q, "--top-k", str(k)],
+    # PATH 上の llm-wiki ではなく、このスクリプトと同じ場所の版を測る
+    "llm-wiki": lambda q, k: [str(BASE / "llm-wiki"), "search", q, "--top-k", str(k)],
+    "semble": lambda q, k: [str(BASE / "llm-wiki"), "search", "--engine", "semble", q, "--top-k", str(k)],
     "qmd-vec": lambda q, k: ["qmd", "query", "vec: " + q, "--no-rerank", "--json",
                              "-n", str(k), "-c", QMD_COLLECTION],
     "qmd-bm25": lambda q, k: ["qmd", "search", q, "--json", "-n", str(k), "-c", QMD_COLLECTION],
@@ -120,7 +123,7 @@ def run_search(engine: str, query: str, top_k: int = TOP_K):
     except json.JSONDecodeError:
         sys.stderr.write("search 出力がJSONではありません:\n%s\n%s\n" % (proc.stdout, proc.stderr))
         sys.exit(2)
-    if engine == "semble":
+    if engine in ("semble", "llm-wiki"):
         results = [{"name": Path(r["file_path"]).name, "score": r["score"]} for r in data["results"]]
     else:
         # qmd://wiki/<root 相対パス>。qmd は文書単位で返す

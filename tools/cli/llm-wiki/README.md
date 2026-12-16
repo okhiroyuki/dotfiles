@@ -10,8 +10,11 @@ LLM-wiki の**配管 CLI**。保存先(root)を一度設定しておけば、任
 ## 前提
 
 - Python 3.8+（標準ライブラリのみ。サードパーティ依存なし）
-- 検索に `semble` を使う（`semble` が PATH に無い場合、`search` は警告を出してスキップする）。
-  semble はファイル変更を自動検知してインデックスを無効化するため、明示的な再インデックスは不要
+- 検索には qmd の埋め込み検索を使い、qmd が使えないときは `semble` に戻す。
+  qmd は `wiki` コレクションと埋め込みモデル（Qwen3-Embedding-0.6B）を設定しておく（下の「qmd の設定」）。
+  qmd・semble の両方が PATH に無い場合、`search` は警告を出してスキップする
+- 明示的な再インデックスは不要。qmd は検索のたびに `qmd update` で変更を取り込み、
+  新規・更新の文書があるときだけ `qmd embed` で埋め込みを作る。semble はファイル変更を自動検知する
 
 ## セットアップ
 
@@ -24,30 +27,63 @@ llm-wiki config set-root ~/Documents/llm-wiki
 
 設定は `~/.config/llm-wiki/config.toml`（XDG）に保存され、リポジトリにはコミットされない。
 
+### qmd の設定
+
+qmd の設定ファイルは dotfiles の `config/qmd/index.yml` で、`rcup` で `~/.config/qmd/index.yml` にリンクする。
+このファイルが `wiki` コレクションと埋め込みモデルを決めている。
+
+- `wiki` コレクションは `~/Documents/llm-wiki` の `wiki/**/*.md` を対象にし、`_index.md` と `_log.md` を除く。
+  この 2 文書は `llm-wiki add` のたびに書き換わり、対象に含めるとページを 1 つ足すごとに全体を埋め込み直すことになる
+- qmd はパスの `~` を展開しないため、`path` にはホームの絶対パスを書いている。ホームが違うマシンでは書き換える
+- 埋め込みモデルは `models.embed` の Qwen3-Embedding-0.6B。環境変数 `QMD_EMBED_MODEL` より設定ファイルが優先される
+- qmd は設定ファイルのリンク先の横にロック用の `index.yml.lock.sqlite` を作る。gitignore と `rcrc` の `EXCLUDES` で除いている
+
+qmd を入れて最初の埋め込みを作るまでの手順は次のとおりである。最初の `qmd embed` はモデルの取得を含めて 10 分以上かかる。
+
+```sh
+npm install -g @tobilu/qmd
+rcup        # 私用マシンでは rcup -B private
+qmd update
+qmd embed
+```
+
 ## コマンド
 
-| コマンド                                                              | 役割                                                                                                                                                   |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `llm-wiki config set-root <path>`                                     | 保存先(root)を設定する                                                                                                                                 |
-| `llm-wiki config get`                                                 | 現在の root を表示する                                                                                                                                 |
-| `llm-wiki config path`                                                | 設定ファイルのパスを表示する                                                                                                                           |
-| `llm-wiki search [--scope wiki\|raw\|root] <query> [-- <semble引数>]` | `semble search --content docs` で意味検索する。既定の範囲は `wiki/`。`--scope raw` で raw/、`--scope root` で全体。`--scope` は query より前に指定する |
-| `llm-wiki read <relpath>`                                             | root（または root/wiki）配下のページを表示する                                                                                                         |
-| `llm-wiki list [--category <cat>]`                                    | カテゴリ別にページ（パスとタイトル）を一覧する                                                                                                         |
-| `llm-wiki add ...`                                                    | ページを新規作成し、`_index.md`/`_log.md` を更新する                                                                                                   |
-| `llm-wiki log "<msg>"`                                                | `_log.md` に1行追記する                                                                                                                                |
+| コマンド                                                                                           | 役割                                                                                                                                |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `llm-wiki config set-root <path>`                                                                  | 保存先(root)を設定する                                                                                                              |
+| `llm-wiki config get`                                                                              | 現在の root を表示する                                                                                                              |
+| `llm-wiki config path`                                                                             | 設定ファイルのパスを表示する                                                                                                        |
+| `llm-wiki search [--scope wiki\|raw\|root] [--engine auto\|qmd\|semble] <query> [-- <semble引数>]` | 意味検索する。既定の範囲は `wiki/`。`--scope raw` で raw/、`--scope root` で全体。`--scope` と `--engine` は query より前に指定する |
+| `llm-wiki read <relpath>`                                                                          | root（または root/wiki）配下のページを表示する                                                                                      |
+| `llm-wiki list [--category <cat>]`                                                                 | カテゴリ別にページ（パスとタイトル）を一覧する                                                                                      |
+| `llm-wiki add ...`                                                                                 | ページを新規作成し、`_index.md`/`_log.md` を更新する                                                                                |
+| `llm-wiki log "<msg>"`                                                                             | `_log.md` に1行追記する                                                                                                             |
+
+### `llm-wiki search` の検索エンジン
+
+`--engine auto`（既定）は、範囲が `wiki/` で JSON を出すときに qmd の埋め込み検索
+（`qmd query "vec: <query>" --no-rerank -c wiki`）を使う。
+言い換えた問いでの的中率が semble より高く、速いことを `search_eval.py` で確かめた。
+次のときは semble（`semble search --content docs`）を使い、結果の `engine` が `semble` になる。
+
+- 範囲が `raw/` か全体のとき。qmd の `wiki` コレクションは `wiki/` だけを索引している
+- `--format text` や、`-k`・`--top-k`・`--max-snippet-lines` 以外の semble の引数を渡したとき
+- qmd が無い、`wiki` コレクションが無い、qmd の実行に失敗したとき。標準エラーに警告を出す
+
+`--engine qmd` は semble に戻らず、qmd が使えなければエラーで終わる。`--engine semble` は常に semble を使う。
 
 ### `llm-wiki search` の完全一致の併用
 
 semble の BM25 は英数字の語しか索引しないため、「ラック」のような日本語の短い語は意味検索だけで探すことになり、正解のページが下位に沈みやすい。
 そこで、空白を含まない 20 文字以下のクエリでは、語をそのまま含むページを上位に寄せる。
 
-- semble の結果のうち語を含むものを、semble の順位のまま先頭に置く。
-- semble が返さなかった一致ページを、ファイル名の一致、見出しの一致、本文の一致の順に補う。補った結果は `score` が `0.0` で、`"match": "literal"` が付く。
-- 語を含まない semble の結果は、その後ろに回す。件数は `--top-k`（既定 5）で切る。
+- 検索結果のうち語を含むものを、検索エンジンの順位のまま先頭に置く。
+- 検索エンジンが返さなかった一致ページを、ファイル名の一致、見出しの一致、本文の一致の順に補う。補った結果は `score` が `0.0` で、`"match": "literal"` が付く。
+- 語を含まない結果は、その後ろに回す。件数は `--top-k`（既定 5）で切る。
 - `_index.md` と `_log.md` は全ページの語を含むため、一致として数えない。
 
-複数語のクエリと `--format text` を指定したときは、semble の出力をそのまま返す。複数語では語ごとの一致が多くのページに当たり、意味検索で上位に来たページを押しのけてしまうためである。
+複数語のクエリでは、検索エンジンの順位をそのまま返す。`--format text` では semble の出力をそのまま返す。複数語では語ごとの一致が多くのページに当たり、意味検索で上位に来たページを押しのけてしまうためである。
 
 ### `llm-wiki add`
 
@@ -102,7 +138,9 @@ python3 tools/cli/llm-wiki/search_eval.py --gold <path>   # 評価セットを�
 python3 tools/cli/llm-wiki/search_eval.py --engine qmd-vec # qmd の埋め込み検索で測る
 ```
 
-`--engine` は `semble`（既定）・`qmd-vec`・`qmd-bm25` から選ぶ。
+`--engine` は `semble`（既定）・`llm-wiki`・`qmd-vec`・`qmd-bm25` から選ぶ。
+`llm-wiki` は `llm-wiki search` の既定の動き（qmd、使えなければ semble）をそのまま測る。
+`semble` と `llm-wiki` は、PATH 上ではなく `search_eval.py` と同じ場所の `llm-wiki` を実行する。
 qmd は `wiki` コレクション（`~/Documents/llm-wiki` の `wiki/**/*.md`）を検索する。
 各クエリの実行時間・CPU 時間・ピークメモリ・GPU 使用率も出力する。
 GPU 使用率はマシン全体の値なので、他に GPU を使う処理がない状態で測る。

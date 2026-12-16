@@ -8,9 +8,11 @@
 このCLIは「ファイル配置・_index.md/_log.md更新・検索呼び出し」
 という機械的な配管だけを担う。
 
-依存はPython標準ライブラリのみ（3.8+）。semble検索はサブプロセスに委譲する。
-semble はファイル変更を自動検知してインデックスを無効化するため、明示的な
-再インデックス操作は不要。
+依存はPython標準ライブラリのみ（3.8+）。検索はサブプロセスに委譲する。
+既定の範囲（wiki/）の JSON 検索は qmd の埋め込み検索を使い、検索のたびに
+qmd update と、変更があれば qmd embed を走らせて索引を最新にする。
+qmd が使えないときと wiki/ 以外の範囲では semble を使う。semble はファイル変更を
+自動検知してインデックスを無効化するため、明示的な再インデックス操作は不要。
 """
 
 import argparse
@@ -325,6 +327,92 @@ def is_meta_page(file_path: str) -> bool:
     return any(part.startswith("_") for part in Path(file_path).parts)
 
 
+# ---- qmd（埋め込み検索） ------------------------------------------------------
+# 既定の範囲（wiki/）の JSON 検索は qmd の埋め込み検索を使い、使えないときは semble に戻す。
+# 言い換えた問いで semble より的中率が高く速いことを search_eval で実測した
+# （llm-wiki の research/semble-vs-qmd-search-benchmark）。
+QMD_COLLECTION = "wiki"
+QMD_INDEXED_RE = re.compile(r"Indexed:\s*(\d+) new,\s*(\d+) updated")
+QMD_PATH_RE = re.compile(r"^\s*Path:\s*(.+?)\s*$", re.M)
+
+
+class QmdUnavailable(Exception):
+    """qmd で検索できない理由。semble に戻すときの警告に使う。"""
+
+
+def _run_qmd(argv, timeout=None):
+    try:
+        return subprocess.run(["qmd", *argv], capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise QmdUnavailable("qmd %s の実行に失敗しました: %s" % (argv[0], e))
+
+
+def qmd_collection_path() -> Path:
+    if shutil.which("qmd") is None:
+        raise QmdUnavailable("qmd が見つかりません")
+    proc = _run_qmd(["collection", "show", QMD_COLLECTION], timeout=30)
+    m = QMD_PATH_RE.search(proc.stdout)
+    if proc.returncode != 0 or not m:
+        raise QmdUnavailable("qmd に %s コレクションがありません" % QMD_COLLECTION)
+    return Path(m.group(1)).expanduser()
+
+
+def qmd_sync() -> None:
+    """変更を qmd の索引に取り込み、新規・更新の文書があるときだけ埋め込みを作る。
+
+    qmd update は 0.2 秒ほどで終わる。qmd embed は変わった文書のチャンクだけを
+    埋め込むが、何もなくても起動に 0.4 秒かかるため、変更があったときに限る。
+    """
+    proc = _run_qmd(["update"], timeout=120)
+    if proc.returncode != 0:
+        raise QmdUnavailable("qmd update が失敗しました: %s" % proc.stderr.strip()[-300:])
+    m = QMD_INDEXED_RE.search(proc.stdout)
+    if m and int(m.group(1)) + int(m.group(2)) > 0:
+        emb = _run_qmd(["embed", "-c", QMD_COLLECTION])
+        if emb.returncode != 0:
+            raise QmdUnavailable("qmd embed が失敗しました: %s" % emb.stderr.strip()[-300:])
+
+
+def _qmd_snippet(snippet: str, snippet_lines):
+    lines = snippet.splitlines()
+    if lines and lines[0].startswith("@@"):
+        lines = lines[1:]
+    while lines and not lines[0].strip():
+        lines = lines[1:]
+    if snippet_lines is not None:
+        lines = lines[:snippet_lines]
+    return "\n".join(lines)
+
+
+def qmd_search(query: str, scope_path: Path, fetch_k: int, snippet_lines) -> list:
+    """qmd の埋め込み検索の結果を、semble と同じ形（file_path は scope 相対）で返す。"""
+    col = qmd_collection_path()
+    qmd_sync()
+    proc = _run_qmd(["query", "vec: " + query, "--no-rerank", "--json",
+                     "-n", str(fetch_k), "-c", QMD_COLLECTION], timeout=120)
+    try:
+        data = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        raise QmdUnavailable("qmd query の出力が JSON ではありません: %s" % proc.stderr.strip()[-300:])
+    prefix = "qmd://%s/" % QMD_COLLECTION
+    results = []
+    for r in data:
+        f = r.get("file", "")
+        if not f.startswith(prefix):
+            continue
+        try:
+            rel = (col / f[len(prefix):]).relative_to(scope_path)
+        except ValueError:
+            continue  # 範囲の外のページ
+        line = r.get("line") or 1
+        results.append({
+            "file_path": rel.as_posix(), "start_line": line, "end_line": line,
+            "score": r.get("score", 0.0),
+            "content": "" if snippet_lines == 0 else _qmd_snippet(r.get("snippet", ""), snippet_lines),
+        })
+    return results
+
+
 def cmd_search(args) -> int:
     root = get_root()
     if args.scope == "root":
@@ -345,32 +433,49 @@ def cmd_search(args) -> int:
         snippet_lines = int(snip) if snip is not None else None
     except ValueError:
         return run_semble(semble_args)
-    if shutil.which("semble") is None:
-        eprint("警告: semble が見つかりません。検索をスキップしました。")
-        return 127
     # _index.md / _log.md は全ページの題名や英語の slug を含み、どの検索語でも上位に来て
-    # 本来のページを押し下げる。除いた分を補えるよう、semble には多めに返させる。
+    # 本来のページを押し下げる。除いた分を補えるよう、検索エンジンには多めに返させる。
     rest = _strip_opt(args.extra_args, ["-k", "--top-k"])
-    fetch = ["search", args.query, str(scope_path), "--content", "docs", *rest,
-             "--top-k", str(top_k + META_MARGIN)]
-    try:
-        proc = subprocess.run(["semble", *fetch], stdout=subprocess.PIPE, text=True)
-    except OSError as e:
-        eprint("警告: semble の実行に失敗しました: %s" % e)
-        return 1
-    try:
-        data = json.loads(proc.stdout)
-    except json.JSONDecodeError:
-        # 想定外の出力は手を加えずに返す
-        sys.stdout.write(proc.stdout)
-        return proc.returncode
+    fetch_k = top_k + META_MARGIN
+    # qmd は wiki/ だけを索引し、semble 固有の追加引数は解釈できないため、そのときは semble を使う
+    qmd_ok = args.scope == "wiki" and not [
+        a for a in _strip_opt(rest, ["--max-snippet-lines", "--format"]) if a != "--"]
+    data, returncode = None, 0
+    if args.engine == "qmd" or (args.engine == "auto" and qmd_ok):
+        try:
+            data = {"query": args.query, "engine": "qmd",
+                    "results": qmd_search(args.query, scope_path, fetch_k, snippet_lines)}
+        except QmdUnavailable as e:
+            if args.engine == "qmd":
+                eprint("エラー: %s" % e)
+                return 1
+            eprint("警告: %s。semble で検索します。" % e)
+    if data is None:
+        if shutil.which("semble") is None:
+            eprint("警告: semble が見つかりません。検索をスキップしました。")
+            return 127
+        fetch = ["search", args.query, str(scope_path), "--content", "docs", *rest,
+                 "--top-k", str(fetch_k)]
+        try:
+            proc = subprocess.run(["semble", *fetch], stdout=subprocess.PIPE, text=True)
+        except OSError as e:
+            eprint("警告: semble の実行に失敗しました: %s" % e)
+            return 1
+        try:
+            data = json.loads(proc.stdout)
+        except json.JSONDecodeError:
+            # 想定外の出力は手を加えずに返す
+            sys.stdout.write(proc.stdout)
+            return proc.returncode
+        data["engine"] = "semble"
+        returncode = proc.returncode
     results = [r for r in data.get("results", []) if not is_meta_page(r.get("file_path", ""))]
     needle = literal_query(args.query)
     if needle is not None:
         results = merge_literal(results, literal_matches(scope_path, needle), top_k, snippet_lines)
     data["results"] = results[:top_k]
     print(json.dumps(data, ensure_ascii=False))
-    return proc.returncode
+    return returncode
 
 
 def cmd_read(args) -> int:
@@ -545,10 +650,13 @@ def build_parser() -> argparse.ArgumentParser:
     pc.add_argument("path", nargs="?", help="set-root のときの保存先パス")
     pc.set_defaults(func=cmd_config)
 
-    ps = sub.add_parser("search", help="semble で意味検索する（任意のcwdから。既定の範囲は wiki/）")
+    ps = sub.add_parser("search", help="qmd（使えなければ semble）で意味検索する（任意のcwdから。既定の範囲は wiki/）")
     ps.add_argument("query")
     ps.add_argument("--scope", choices=["wiki", "raw", "root"], default="wiki",
                     help="検索範囲。wiki（既定）/ raw（raw/ の不変資料）/ root（全体）。query より前に指定する")
+    ps.add_argument("--engine", choices=["auto", "qmd", "semble"], default="auto",
+                    help="検索エンジン。auto（既定）は wiki/ の JSON 検索で qmd を使い、使えなければ semble に戻す。"
+                         "query より前に指定する")
     ps.add_argument("extra_args", nargs=argparse.REMAINDER, help="semble search に渡す追加引数")
     ps.set_defaults(func=cmd_search)
 
