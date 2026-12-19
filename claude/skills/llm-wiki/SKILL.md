@@ -4,7 +4,7 @@ description: LLM-wikiに知見・メモ・決定事項を追加する。「wiki�
 model: opus
 ---
 
-wiki の実データは `~/Documents/llm-wiki/`（`wiki/`, `raw/`, `Templates/`）にある。`llm-wiki search` は qmd の埋め込み検索を使い（索引は `~/.cache/qmd`）、qmd が使えないときは semble（索引は `~/Library/Caches/semble`）に戻す。どちらも検索のときに変更を取り込むため、明示的な再インデックスは不要。
+wiki の実データは `~/Documents/llm-wiki/`（`wiki/`, `raw/`, `Templates/`）にある。保存先(root)は `host-private/config/llm-wiki/config.toml` で管理しており、root を変えたときはこのパスと qmd 設定（`mise run gen:qmd-config` で再生成）を合わせる。`llm-wiki search` は qmd の埋め込み検索を使い（索引は `~/.cache/qmd`）、qmd が使えないときは semble（索引は `~/Library/Caches/semble`）に戻す。どちらも検索のときに変更を取り込むため、明示的な再インデックスは不要。
 
 ファイル配置・`_index.md`/`_log.md` 更新・検索といった**機械的な配管はすべて `llm-wiki` CLIに委譲する**（`~/dotfiles/tools/cli/llm-wiki`、PATH 済み・任意の cwd から動く）。このスキルの役割は、**何を・どのカテゴリに・どう相互リンクして書くかの判断**と、`llm-wiki` が扱わない `raw/`・画像の取り回しに集中する。`cd` や qmd・semble の直接実行、`_index.md`/`_log.md` の手編集はしない。
 
