@@ -12,6 +12,7 @@
 id は感想URL内のレビューID。感想のない本は URL がないため、タイトルと読了日から
 生成したハッシュを使う（再実行で変わらない安定値）。前回生成したファイルのうち
 CSV に現れないものは削除する（同一書籍の再読の統合などに追従）。
+前回生成ファイルとの差分更新のため、本文が変わったものだけ書き直す。
 標準ライブラリのみ使用。
 """
 import csv
@@ -77,7 +78,10 @@ def main() -> int:
                 f"# {date}「{title}」\n\n"
                 f"{body}\n"
             )
-            (CORPUS / f"{eid}.md").write_text(md, encoding="utf-8")
+            path = CORPUS / f"{eid}.md"
+            # 変化があったファイルだけ書き直す（qmd の再埋め込み対象を絞る）
+            if not path.exists() or path.read_text(encoding="utf-8") != md:
+                path.write_text(md, encoding="utf-8")
             seen.add(eid)
             rows_out.append((eid, date, title, author, url))
 
