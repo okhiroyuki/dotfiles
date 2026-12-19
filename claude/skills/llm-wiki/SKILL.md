@@ -38,7 +38,7 @@ wiki の実データは `~/Documents/llm-wiki/`（`wiki/`, `raw/`, `Templates/`�
 
 1. **既存ページを確認**: `llm-wiki search "<キーワード>"` で検索。全体像が要るなら `llm-wiki read wiki/_index.md`
 2. **カテゴリを判断**: `decision`/`prd`/`concept`/`research`/`session` から選ぶ。新しい概念があれば `concept` を作る
-3. **要配慮個人情報を点検**: MUST: raw/ への保存と `llm-wiki add` の前に、記録する内容を [references/sensitive-info.md](references/sensitive-info.md) の基準で点検する。該当すれば書き込まずにユーザーに確認し、マスク案を添える
+3. **要配慮個人情報を点検**: MUST: raw/ への保存と `llm-wiki add` の前に、記録する内容を [references/sensitive-info.md](references/sensitive-info.md) の基準で点検する。特定の個人に結びつく識別子（氏名・社員番号・患者ID 等）はそのまま書かないのが基本方針で、マイナンバー・患者ID・社員番号などの決定的パターンは `scan`/`add` が gitleaks のカスタムルールで検知して止める。該当すれば書き込まずにユーザーに確認し、マスク案を添える
 4. **raw/ に資料を保存**（該当時のみ）: `raw/` は `llm-wiki` の対象外。手動で配置する。すでにあれば読むだけ。画像は「画像の扱い」に従う
 5. **本文を用意して `llm-wiki add`**: 相互リンクを本文に含める。既存ページの更新は `llm-wiki` ではなくファイルを直接編集し、内容を保持して追記する（次回の検索時に自動で反映されるため再インデックス操作は不要）
 6. 完了後、`llm-wiki add` が index/log を更新済みであることを確認する
