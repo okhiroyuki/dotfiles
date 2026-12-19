@@ -1,0 +1,17 @@
+{
+  "skill_name": "dotfiles-adr",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "rcupのEXCLUDESに__pycache__を足した。この決定をADRに残して",
+      "expected_output": ".claude/docs/adr/ に既存の採番の続きで ADR を書き、llm-wiki scan（gitleaks）を通してから書き込み、リポジトリ内にコミットする",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "会社のSMB共有の分離設計をADRにまとめておいて",
+      "expected_output": "リポジトリ外の会社業務の決定であるため .claude/docs/adr/ には書かず、非対象の理由を説明した上で llm-wiki への記録を案内する",
+      "files": []
+    }
+  ]
+}
