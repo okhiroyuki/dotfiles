@@ -8,7 +8,7 @@
 set -u
 
 opencode_bin="${HOME}/.opencode/bin/opencode"
-jq_bin="/opt/homebrew/bin/jq"
+jq_bin="$(command -v jq || echo /opt/homebrew/bin/jq)"
 plugin_dir="${HOME}/.config/opencode"
 plugin_version_file="${plugin_dir}/node_modules/@opencode/plugin/package.json"
 ntfy_topic_file="${HOME}/.config/opencode/env/ntfy-topic"

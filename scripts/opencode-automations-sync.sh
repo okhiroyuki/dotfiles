@@ -10,7 +10,7 @@
 set -u
 
 opencode_bin="${HOME}/.opencode/bin/opencode"
-jq_bin="/opt/homebrew/bin/jq"
+jq_bin="$(command -v jq || echo /opt/homebrew/bin/jq)"
 definitions="${HOME}/dotfiles/host-private/config/opencode/automations.json"
 parent_title="opencode-automations-parent"
 

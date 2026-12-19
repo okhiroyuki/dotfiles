@@ -7,6 +7,7 @@ description: rcmのルール
 - ファイル・ディレクトリを追加/削除したら、`rcrc` の `EXCLUDES` に該当のエントリが必要か（あるいは不要になった記載が残っていないか）を確認する
 - 変更後は `lsrc -d .` を実行し、シンボリックリンク対象が意図通りになっているか確認する。`host-private/` を確認するときは `-B private` を付ける
 - リポジトリから削除したファイルのホーム側リンクは rcup が消さないため、削除のたびに dangling リンクを確認して撤去する（EXCLUDES 済みにした既存リンクも残る）
+- `COPY_ALWAYS` 配下（`config/opencode/plugins/*`）を編集したら rcup を実行して home 側のコピーに反映する。実行まで OpenCode は旧版で動く
 
 ## EXCLUDES のマッチ挙動（2026-12-19 実測）
 

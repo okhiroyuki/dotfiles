@@ -57,7 +57,7 @@ mise run gen:qmd-config
 qmd を入れて最初の埋め込みを作るまでの手順は次のとおりである。最初の `qmd embed` はモデルの取得を含めて 10 分以上かかる。
 
 ```sh
-npm install -g @tobilu/qmd
+npm install -g @tobilu/qmd@2.9.0
 mise run gen:qmd-config
 qmd update
 qmd embed

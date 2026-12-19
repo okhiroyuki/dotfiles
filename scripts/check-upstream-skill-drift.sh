@@ -33,7 +33,7 @@ notify_phone() {
 baselines_dir="$(dirname "$0")/upstream-drift"
 dig_url="https://raw.githubusercontent.com/fumiya-kume/claude-code/master/dig/commands/dig.md"
 crit_latest_url="https://api.github.com/repos/tomasz-tomczyk/crit/releases/latest"
-jq_bin="/opt/homebrew/bin/jq"
+jq_bin="$(command -v jq || echo /opt/homebrew/bin/jq)"
 
 drift=""
 

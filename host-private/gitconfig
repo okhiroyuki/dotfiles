@@ -22,6 +22,3 @@
 	required = true
 [submodule]
     recurse = true
-[user]
-	name = Hiroyuki Okada
-	email = ok.okada.hiroyuki@gmail.com

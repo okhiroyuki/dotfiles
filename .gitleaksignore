@@ -3,6 +3,11 @@
 # ダミーのマイナンバー・社員番号・患者ID・Slackトークン)であり、実シークレットは含まない。
 # fingerprint は file:rule:line 形式。行番号が含まれるため本文更新で行がずれると検知が
 # 再表示される(llm-wiki の gitleaksignore と同じ運用。消したままにしない)。
+# エントリはコミット時点のパスで書く。ファイルを移動した後も、過去コミットの抑止のために
+# 旧パスのエントリは削除しない(削除すると gitleaks git が履歴で再検知しゲートが落ちる)。
+# 移動先・行ずれの新規検知はゲートが再表示するので、その都度承認して追記する。
+# 作業ツリー全体の手動確認は `gitleaks dir --redact --config tools/cli/llm-wiki/gitleaks.toml ~/dotfiles`
+# で行う。dir モードの fingerprint は絶対パス入りでマシン固有のため、ゲートには入れず手動確認用とする。
 claude/skills/llm-wiki/evals/evals.json:japan-medical-id:42
 claude/skills/llm-wiki/evals/evals.json:japan-employee-id:94
 claude/skills/llm-wiki/evals/evals.json:japan-employee-id:99

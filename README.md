@@ -46,7 +46,7 @@ Claude Code and OpenCode are not installed by the Brewfile. Install them and fin
 ```zsh
 bash scripts/setup-claude.sh   # Claude Code CLI and plugins
 mise run schedule:plugins      # register the daily plugin-update job (launchd)
-npm install -g @tobilu/qmd     # primary search engine for llm-wiki (version is not pinned)
+npm install -g @tobilu/qmd@2.9.0   # primary search engine for llm-wiki (pin: bump manually after testing)
 qmd update && qmd embed        # build the initial index (10+ min; see tools/cli/llm-wiki/README.md)
 mise run install:scapple       # optional: global CLI used by the scapple skill
 mise run install:bpmn-open     # optional: global CLI used by the bpmn-open skill

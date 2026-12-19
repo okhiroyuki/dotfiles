@@ -14,6 +14,7 @@ models_considered: []
 okhiroyuki/dotfiles の Renovate PR（node.js / @types/node / fast-xml-parser 更新）が CI 失敗を繰り返していた。原因は pnpm ワークスペースの認識不整合である。
 
 - リポジトリにはルート `pnpm-workspace.yaml` がある。packages は `tools/textlint` と `tools/cli/scapple` で、実使用されるロックファイルはルートの `pnpm-lock.yaml` である
+  （追記 2026-12-20: その後 `tools/cli/bpmn-open` をワークスペースに追加したため、現在の packages は3つである）
 - CI は `mise run check` で、pnpm 12 のルートワークスペースとして frozen-lockfile を検証する
 - 一方 `tools/cli/scapple/` には pnpm 11 時代の `pnpm-workspace.yaml` が残っていた。中身は `allowBuilds: esbuild` のみで、`pnpm-lock.yaml` も置かれていた
 - Renovate はこのネストした定義を見て、scapple を「独立ワークスペース」と誤認した。そのため、ロックファイルの更新対象がネスト側だけになった
