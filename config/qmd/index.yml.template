@@ -1,6 +1,9 @@
 # qmd の設定のテンプレート。scripts/gen-qmd-config.sh が下の path のプレースホルダを
 # マシンのホームの絶対パスに置換して ~/.config/qmd/index.yml に生成する。qmd はパスの
 # ~ を展開しないため、実パスでの生成が必要。
+# private な collection(bookmeter・tabelog など)はこのファイルに書かず、
+# host-private/config/qmd/index.yml.private.template(コミット対象外)に置く。
+# スクリプトがその中身を collections: の下に連結して生成する。
 collections:
   wiki:
     path: %%HOME%%/Documents/llm-wiki
@@ -10,12 +13,6 @@ collections:
       - wiki/_log.md
   ryuzee:
     path: %%HOME%%/dotfiles/claude/skills/ryuzee-agile-advisor/references/corpus
-    pattern: "*.md"
-  bookmeter:
-    path: %%HOME%%/dotfiles/host-private/claude/skills/bookmeter-cooper/references/corpus
-    pattern: "*.md"
-  tabelog:
-    path: %%HOME%%/dotfiles/host-private/claude/skills/tabelog-cooper/references/corpus
     pattern: "*.md"
   dotfiles-adr:
     path: %%HOME%%/dotfiles/.claude/docs/adr

@@ -182,3 +182,6 @@ host-private/claude/skills/bookmeter-cooper/references/
 
 # tabelog-cooper の自分の口コミ（私的利用。コミット・再配布しない）
 host-private/claude/skills/tabelog-cooper/references/
+
+# private な qmd collection 定義（bookmeter・tabelog など）。public リポジトリに置かない
+host-private/config/qmd/
