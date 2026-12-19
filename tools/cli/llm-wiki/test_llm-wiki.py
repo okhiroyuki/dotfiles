@@ -9,6 +9,7 @@ CLI を一時 root に対して実行し、ファイル配置・_index.md/_log.m
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -491,6 +492,128 @@ class QmdSearchTest(WikiFixture):
         r = self.search("--scope", "root", "q")
         self.assertEqual(json.loads(r.stdout)["engine"], "semble")
         self.assertEqual(self.calls(), [])
+
+
+FAKE_GITLEAKS = """#!/usr/bin/env python3
+import os, sys
+sys.stdout.write(os.environ.get("FAKE_GITLEAKS_OUT", "[]"))
+sys.exit(int(os.environ.get("FAKE_GITLEAKS_EXIT", "0")))
+"""
+
+
+class SecretScanTest(WikiFixture):
+    """scan と add のシークレット検査を、偽の gitleaks で検証する。"""
+
+    def setUp(self):
+        super().setUp()
+        self.bindir = self.base / "bin"
+        self.bindir.mkdir()
+        fake = self.bindir / "gitleaks"
+        fake.write_text(FAKE_GITLEAKS, encoding="utf-8")
+        fake.chmod(0o755)
+
+    def cli(self, *args, stdin=None, out="[]", exit_code=0, with_gitleaks=True):
+        if with_gitleaks:
+            path = os.pathsep.join([str(self.bindir), os.environ.get("PATH", "")])
+        else:
+            # 偽物・本物の gitleaks を拾わないよう、python3 とシステム標準だけに絞る
+            path = os.pathsep.join([str(Path(sys.executable).parent), "/usr/bin", "/bin"])
+        env = dict(os.environ, XDG_CONFIG_HOME=str(self.xdg), PATH=path,
+                   FAKE_GITLEAKS_OUT=out, FAKE_GITLEAKS_EXIT=str(exit_code))
+        return subprocess.run([sys.executable, str(SCRIPT), *args],
+                              input=stdin, capture_output=True, text=True, env=env)
+
+    @staticmethod
+    def finding(rule="slack-bot-token", line=2, match="REDACTED"):
+        return [{"RuleID": rule, "StartLine": line, "Match": match}]
+
+    # ---- scan: クリーンなら終了コード 0 ----
+    def test_scan_clean_succeeds(self):
+        r = self.cli("scan", "--stdin", stdin="ただの本文")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("検知されませんでした", r.stdout)
+
+    # ---- scan: 検知したら終了コード 1 で RuleID と行を報告する ----
+    def test_scan_finding_reports_and_fails(self):
+        r = self.cli("scan", "--stdin", stdin="本文",
+                     out=json.dumps(self.finding()), exit_code=1)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("slack-bot-token", r.stderr)
+        self.assertIn("行=2", r.stderr)
+
+    # ---- scan: gitleaks が無ければ fail-closed で終了コード 2 ----
+    def test_scan_without_gitleaks_fails_closed(self):
+        r = self.cli("scan", "--stdin", stdin="本文", with_gitleaks=False)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("gitleaks が見つかりません", r.stderr)
+
+    # ---- scan: gitleaks の異常終了は解釈せず fail-closed ----
+    def test_scan_abnormal_gitleaks_exit_fails_closed(self):
+        r = self.cli("scan", "--stdin", stdin="本文", exit_code=3)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("異常終了", r.stderr)
+
+    # ---- scan: 対象の指定が無ければエラー ----
+    def test_scan_requires_target(self):
+        r = self.cli("scan")
+        self.assertEqual(r.returncode, 2)
+
+    # ---- add: 検知したらページを作らず index/log も変えない ----
+    def test_add_blocks_secret_before_write(self):
+        before_index, before_log = self.index_text(), self.log_text()
+        r = self.cli("add", "--category", "concept", "--title", "Leak", "--slug", "leak",
+                     "--summary", "s", "--stdin", stdin="本文",
+                     out=json.dumps(self.finding()), exit_code=1)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("ページは作成していません", r.stderr)
+        self.assertFalse((self.root / "wiki" / "Concepts" / "leak.md").exists())
+        self.assertEqual(self.index_text(), before_index)
+        self.assertEqual(self.log_text(), before_log)
+
+    # ---- add: --no-secret-scan で検査を省略できる（誤検知承認後の再実行用） ----
+    def test_add_no_secret_scan_skips_check(self):
+        r = self.cli("add", "--category", "concept", "--title", "Allowed", "--slug", "allowed",
+                     "--summary", "s", "--stdin", stdin="本文",
+                     out=json.dumps(self.finding()), exit_code=1)
+        self.assertEqual(r.returncode, 1)
+        r = self.cli("add", "--category", "concept", "--title", "Allowed", "--slug", "allowed",
+                     "--summary", "s", "--no-secret-scan", stdin="本文",
+                     out=json.dumps(self.finding()), exit_code=1)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((self.root / "wiki" / "Concepts" / "allowed.md").exists())
+
+    # ---- add: gitleaks が無ければ書き込まない（fail-closed） ----
+    def test_add_without_gitleaks_fails_closed(self):
+        r = self.cli("add", "--category", "concept", "--title", "NoTool", "--slug", "notool",
+                     "--summary", "s", "--stdin", stdin="本文", with_gitleaks=False)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("gitleaks が見つかりません", r.stderr)
+        self.assertFalse((self.root / "wiki" / "Concepts" / "notool.md").exists())
+
+
+@unittest.skipUnless(shutil.which("gitleaks"), "gitleaks が無いためスキップ")
+class RealGitleaksTest(WikiFixture):
+    """本物の gitleaks での結合テスト（検知挙動の回帰を拾う）。"""
+
+    SECRET_BODY = 'token = "xoxb-123456789012-1234567890123-abcdefghijklmnopqrst"'
+
+    def test_add_blocks_real_secret(self):
+        r = self.run_cli("add", "--category", "concept", "--title", "Leak", "--slug", "leak",
+                         "--summary", "s", "--stdin", stdin=self.SECRET_BODY)
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertIn("シークレット", r.stderr)
+        self.assertFalse((self.root / "wiki" / "Concepts" / "leak.md").exists())
+
+    def test_scan_clean_body_succeeds(self):
+        r = self.run_cli("scan", "--stdin", stdin="シークレットを含まない本文")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_scan_detects_real_secret(self):
+        r = self.run_cli("scan", "--stdin", stdin=self.SECRET_BODY)
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertIn("slack-bot-token", r.stderr)
+        # --redact 済みのため、値そのものは出力に現れない
+        self.assertNotIn("abcdefghijklmnopqrst", r.stderr)
 
 
 if __name__ == "__main__":

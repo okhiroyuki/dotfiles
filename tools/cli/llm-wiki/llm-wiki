@@ -200,6 +200,65 @@ def append_log(log_file: Path, block: str) -> None:
     log_file.write_text(existing + "\n" + block.rstrip("\n") + "\n", encoding="utf-8")
 
 
+# ---- シークレットスキャン（gitleaks） -----------------------------------------
+# Wiki に書き込む前に gitleaks でシークレット（APIトークン・鍵・パスワードなど）を
+# 検知する。検知したら書き込まず停止し、ユーザー確認に戻す（要配慮個人情報の点検と
+# 同じ扱い）。gitleaks が無い・実行できないときは書き込みを許さない（fail-closed）。
+
+GITLEAKS_TIMEOUT = 60
+
+
+class SecretScanUnavailable(Exception):
+    """gitleaks でスキャンできない理由。fail-closed のエラーメッセージに使う。"""
+
+
+def run_secret_scan(text: str) -> list:
+    """gitleaks stdin で text を走査し、検知(finding dict)のリストを返す。
+
+    検知なしは空リスト。gitleaks が無い・実行に失敗した・出力を解釈できないときは
+    SecretScanUnavailable を出す。検知値は --redact でマスク済みのため、そのまま
+    表示してよい。
+    """
+    if shutil.which("gitleaks") is None:
+        raise SecretScanUnavailable(
+            "gitleaks が見つかりません。`brew install gitleaks` で導入してください"
+            "（やむを得ない場合は --no-secret-scan で省略できます）。")
+    try:
+        proc = subprocess.run(
+            ["gitleaks", "stdin", "--no-banner", "--redact",
+             "--report-format", "json", "--report-path", "-"],
+            input=text, capture_output=True, text=True, timeout=GITLEAKS_TIMEOUT,
+        )
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise SecretScanUnavailable("gitleaks の実行に失敗しました: %s" % e)
+    # 検知あり=1 / クリーン=0。それ以外は gitleaks 側の異常
+    if proc.returncode not in (0, 1):
+        raise SecretScanUnavailable("gitleaks が異常終了しました(=%d): %s"
+                                    % (proc.returncode, proc.stderr.strip()[-300:]))
+    try:
+        findings = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        raise SecretScanUnavailable("gitleaks の出力が JSON ではありません: %s"
+                                    % proc.stderr.strip()[-300:])
+    return findings if isinstance(findings, list) else []
+
+
+def format_findings(findings: list) -> list:
+    """検知結果を人間向けの 1 行リストに整形する（値はマスク済み）。"""
+    out = []
+    for f in findings:
+        out.append("  - RuleID=%s 行=%s 検知値=%s" % (
+            f.get("RuleID"), f.get("StartLine"),
+            (f.get("Match") or f.get("Secret") or "").strip()[:80]))
+    return out
+
+
+def print_secret_findings(findings: list) -> None:
+    eprint("エラー: シークレットを %d 件検知しました。" % len(findings))
+    for line in format_findings(findings):
+        eprint(line)
+
+
 # ---- サブコマンド -----------------------------------------------------------
 def cmd_config(args) -> int:
     if args.action == "set-root":
@@ -525,6 +584,24 @@ def read_body(args) -> str:
     return ""
 
 
+def cmd_scan(args) -> int:
+    body = read_body(args)
+    if not body.strip():
+        eprint("エラー: 検査対象が空です。--stdin か --body-file を指定してください。")
+        return 2
+    try:
+        findings = run_secret_scan(body)
+    except SecretScanUnavailable as e:
+        eprint("エラー: %s" % e)
+        return 2
+    if findings:
+        eprint("書き込む前に該当箇所を取り除くか、ユーザーに確認してください。")
+        print_secret_findings(findings)
+        return 1
+    print("シークレットは検知されませんでした。")
+    return 0
+
+
 def cmd_add(args) -> int:
     wiki = get_wiki_root()
     dir_name, section = CATEGORIES[args.category]
@@ -559,6 +636,23 @@ def cmd_add(args) -> int:
         return 2
 
     body = read_body(args)
+
+    # シークレット検査。title・summary・本文の、実際に書き込まれる内容全体が対象。
+    # 検知したらファイルを作らず終了する（誤検知の承認後は --no-secret-scan で再実行）。
+    if not args.no_secret_scan:
+        scan_text = "\n".join(x for x in (args.title, args.summary, body) if x)
+        try:
+            findings = run_secret_scan(scan_text)
+        except SecretScanUnavailable as e:
+            eprint("エラー: %s" % e)
+            eprint("ページは作成していません。")
+            return 2
+        if findings:
+            print_secret_findings(findings)
+            eprint("ページは作成していません。該当箇所を取り除くか、ユーザーに確認のうえ"
+                   " --no-secret-scan を付けて再実行してください。")
+            return 1
+
     link_path = "%s/%s" % (dir_name, filename)
 
     # --status は decision の frontmatter 用。他カテゴリでは無視する旨を伝える
@@ -677,8 +771,16 @@ def build_parser() -> argparse.ArgumentParser:
     body_src = pa.add_mutually_exclusive_group()
     body_src.add_argument("--body-file", help="本文を読み込むファイル")
     body_src.add_argument("--stdin", action="store_true", help="本文を標準入力から読む")
+    pa.add_argument("--no-secret-scan", action="store_true",
+                    help="gitleaks によるシークレット検査を省略する（誤検知をユーザーが確認済みのときだけ）")
     pa.add_argument("--dry-run", action="store_true", help="書き込まず、実行内容だけ表示する")
     pa.set_defaults(func=cmd_add)
+
+    pn = sub.add_parser("scan", help="シークレット（APIトークン・鍵など）を gitleaks で検査する（書き込みはしない）")
+    scan_src = pn.add_mutually_exclusive_group(required=True)
+    scan_src.add_argument("--stdin", action="store_true", help="検査対象を標準入力から読む")
+    scan_src.add_argument("--body-file", help="検査対象のファイル（root・カレント・一時ディレクトリ配下のみ）")
+    pn.set_defaults(func=cmd_scan)
 
     pl = sub.add_parser("log", help="_log.md に1行追記する")
     pl.add_argument("message", help='例: "add | ○○を記録"')

@@ -15,6 +15,8 @@ LLM-wiki の**配管 CLI**。保存先(root)を一度設定しておけば、任
   qmd・semble の両方が PATH に無い場合、`search` は警告を出してスキップする
 - 明示的な再インデックスは不要。qmd は検索のたびに `qmd update` で変更を取り込み、
   新規・更新の文書があるときだけ `qmd embed` で埋め込みを作る。semble はファイル変更を自動検知する
+- シークレット検査には `gitleaks` を使う。PATH に無いときは `add` と `scan` が
+  エラーで終わる（fail-closed）
 
 ## セットアップ
 
@@ -67,6 +69,7 @@ qmd embed
 | `llm-wiki list [--category <cat>]`                                                                 | カテゴリ別にページ（パスとタイトル）を一覧する                                                                                      |
 | `llm-wiki add ...`                                                                                 | ページを新規作成し、`_index.md`/`_log.md` を更新する                                                                                |
 | `llm-wiki log "<msg>"`                                                                             | `_log.md` に1行追記する                                                                                                             |
+| `llm-wiki scan --stdin \| --body-file <path>`                                                      | シークレット（APIトークン・鍵など）を gitleaks で検査する。書き込みはしない                                                         |
 
 ### `llm-wiki search` の検索エンジン
 
@@ -119,6 +122,17 @@ llm-wiki add --category session --title "設計レビュー 議事メモ" --slug
 | `--status`                | `decision` の frontmatter `status`（既定: `draft`。例: `accepted`）     |
 | `--body-file` / `--stdin` | 本文の入力元（排他）。省略時は見出しだけのスタブ                        |
 | `--dry-run`               | 書き込まず、作成予定のファイル・index/log 更新内容だけ表示する          |
+| `--no-secret-scan`        | シークレット検査を省略する（誤検知をユーザーが確認済みのときだけ）      |
+
+シークレットの検査:
+
+`add` は書き込む前に、title・summary・本文を gitleaks（`gitleaks stdin --redact`）で検査する。
+検知したらファイルを作らず、検知内容（RuleID・行番号）を標準エラーに出して終了コード 1 で終わる。
+gitleaks が無い・実行できないときは終了コード 2 で止まる。
+検知値はマスク済みのため、エラーメッセージをそのまま転送してよい。
+
+誤検知のときは、ユーザーに確認したうえで `--no-secret-scan` を付けて再実行する。
+`llm-wiki scan --stdin` 単体でも同じ検査を先に実行できる（record subagent の手順で使う）。
 
 カテゴリと配置・ファイル名・frontmatter の対応:
 
