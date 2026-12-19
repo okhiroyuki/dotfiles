@@ -23,6 +23,21 @@ CLAUDE.md を共有に集約したのは上記の暗黙の欠落を避けるた�
 これは意図した振る舞いである。settings.json を新しいホストで用意するときは、既存ホストの内容をそのまま複製せず、
 そのマシンに必要な許可だけを吟味して書く。
 
+### settings.json はアプリ自身が書き戻し得ることの注意
+
+`~/.claude/settings.json` は Claude Code 自身が書き換え得る（"Always allow" の承認追記、プラグイン操作など）。
+rcup リンク越しに tracked な `host-private/claude/settings.json` が変わり、あるマシンでの承認が他マシンに
+配布される。このため、承認は可能な限りプロジェクト側の `.claude/settings.local.json` に置き、
+リンク先への追記は差分を確認してから取り込む。同様に、`karabiner.json`（Karabiner GUI の設定保存先）や
+`zed/settings.json`（Zed UI・`browse install` 等のツールが追記し得る）もアプリ側から書き戻る対象である。
+
+### リポジトリ直下の .claude/ はこの文書の対象外
+
+リポジトリ直下の `.claude/`（`CLAUDE.md`・`rules/`・`settings.json`・`hooks/`）は dotfiles リポジトリで
+作業するときだけ読まれるプロジェクトローカル設定で、rcup では配布されない（ドット始まりのため）。
+この文書の「settings.json は host 側に置く」の規程は rcup 配布の `~/.claude` 層の話であり、
+プロジェクトローカルの `.claude/settings.json` が public リポジトリにあっても規程違反ではない。
+
 ## 空スタブ（claude/rules/local.md）を最小限に保つ理由
 
 `claude/CLAUDE.md` は末尾で `@rules/local.md` を import する。

@@ -1,3 +1,5 @@
-# グローバル（リポジトリ外でも使う）ツールのpin。rcup -B private で ~/.config/mise/config.toml にリンクされる
+# グローバル（リポジトリ外でも使う）ツールのpin。rcup -B private で ~/.config/mise/config.toml にリンクされる。
+# `mise settings set` 等の mise 自身の書き込みコマンドはこのリンク先に書き得るため、
+# 実行後は git diff を確認して意図しない追記を取り込むか戻す。
 [tools]
 node = "26.15.1"

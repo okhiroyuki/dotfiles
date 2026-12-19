@@ -54,6 +54,14 @@ OpenCode is installed standalone (not via brew); the first-time steps are descri
 [host-private/AGENTS.md](host-private/AGENTS.md). When Claude Code becomes available,
 re-run `mise run setup` so that the semble MCP server gets registered.
 
+`qmd`'s private collection template (`host-private/config/qmd/index.yml.private.template`,
+not committed) needs to be restored from a backup before `mise run setup` regenerates the
+qmd config; otherwise the bookmeter/tabelog collections stay missing (see ADR-038).
+
+Note that `karabiner.json`, `zed/settings.json`, and `claude/settings.json` are rewritten
+by their apps (UI toggles, permission approvals, installers). Check `git diff` after such
+operations and take the changes into the repo deliberately (see `host-private/AGENTS.md`).
+
 ## Update
 
 ```zsh
