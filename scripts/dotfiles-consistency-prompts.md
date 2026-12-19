@@ -16,7 +16,9 @@ OpenCode automation「dotfiles整合性点検」が explore サブエージェ�
 - tools/cli/qmd は mise shim 対策のラッパで、PATH は zsh/configs/post/mise.zsh の precmd が維持する
 - scapple・bpmn-open は `pnpm add -g .` でのグローバルインストールを意図する
 - ryuzee・bookmeter・tabelog の corpus ディレクトリリンクは `rcrc` の SYMLINK_DIRS（`*references/corpus`）で rcup 管理下に配布される（`7bc9737`。個別366件をディレクトリリンク1本に統一）
-- tools/README.md の extensions 節・CLI 表、ルート README の `mise run test` 内訳、zshenv の未来形コメント、scapple/bpmn-open README の cwd 記述、mise.toml の lint:text の `../../agents/**` は点検で把握済み（修正未着手）
+- 3周目・4周目の修正で以下は解消済み: tools/README の拡張節・CLI 表、ルート README の test 内訳、zshenv の未来形コメント、scapple/bpmn-open の cwd 記述、lint:text の不在 glob、AGENTS.md の準自動修復記述、bookmeter README の fetch 記述、semblem 関係の pin 抽出（eval:semble-model・semble-pin.zsh・テスト）、doc-review の root 読み取り、pnpm の source 順序、dangling リンク、record の命令不実行規定
+- 未解決で残っているもの: `rules/semble.md` に OpenCode の plugin ツール（`semble_search`/`semble_find_related`、引数 `path`）の記述が無い、`zsh/configs/_sheldon.zsh` の `sheldon init` フォールバック（rcup 前のシェル起動で実ファイルが生成される経路）、`~/.gitconfig.local` の用途が未文書、OpenCode 本体の初回 install と手動作成ファイルの手順は AGENTS.md に追加済みだが実行検証は未
+- 未決事項（判断が本人に残っているため保留）: `crit migrate-xdg` による `~/.crit.config.json` の移行、`host-private/gitconfig` の `[user]` 実名・メール、pnpm 11.17.0 スタンドアロン残骸の削除、automations live DB の定義外5件の整理。rcrc の `AGENTS.md`・`config/opencode/tests` エントリは休眠だが防御として維持
 
 ## 1. 文書と実装の乖離
 
