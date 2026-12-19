@@ -38,13 +38,16 @@ jq_bin="/opt/homebrew/bin/jq"
 drift=""
 
 # dig: 上流ファイルのハッシュを基準と比較する
-dig_hash=$(curl -fsSL "$dig_url" 2>/dev/null | shasum -a 256 | cut -d' ' -f1)
-if [ -z "$dig_hash" ]; then
+# curl は単独で実行して成否を見る。パイプでつなぐと curl が失敗しても
+# 空入力の shasum が有効なハッシュを返し、基準を汚染するため
+dig_raw=$(curl -fsSL "$dig_url" 2>/dev/null) || dig_raw=""
+if [ -z "$dig_raw" ]; then
     notify "dig の取得失敗"
     notify_phone "high" "🚨" "dig の取得失敗"
     printf 'error: dig の取得失敗\n'
     exit 1
 fi
+dig_hash=$(printf '%s' "$dig_raw" | shasum -a 256 | cut -d' ' -f1)
 if [ ! -r "${baselines_dir}/dig.sha256" ]; then
     # 基準がない初回は記録する(初回実行は常に ok になる)
     mkdir -p "$baselines_dir"

@@ -2,21 +2,24 @@
 
 set -e
 
+# バージョンは dotfiles にピン留めし、renovate が pypi datasource で自動更新する。
+# CLI と MCP サーバーは同じ版を使う。pin を上げた反映はこのスクリプトの再実行
+# (MCP 登録の remove+add)まで自動で行われる。pin はこの1箇所が真実であり、
+# 他の箇所・テスト・eval:semble-model はここから読む。
+SEMBLE_PIN="0.9.2"
+
 if ! command -v uv >/dev/null 2>&1; then
     echo "uv not found (mise管理下のuvが有効になっているか確認してください)" >&2
     exit 1
 fi
 
-# バージョンは dotfiles にピン留めし、renovate が pypi datasource で自動更新する。
-# CLI と MCP サーバーは同じ版を使う。pin を上げた反映はこのスクリプトの再実行
-# (MCP 登録の remove+add)まで自動で行われる。
-uv tool install "semble==0.9.2"
+uv tool install "semble==$SEMBLE_PIN"
 
 # semble 用の bekko モデル(正規化を有効にしたもの)を作る。zshenv はこれがあれば
 # SEMBLE_MODEL_NAME に使う。理由は build-semble-model.py の冒頭を参照。作成済みなら何もしない。
 # model2vec の版を semble に揃えるため、semble と同じ pin の環境で実行する。
 bekko_normalized="$HOME/.local/share/semble/models/bekko-static-embedding-v1-normalized"
-uv run --no-project --with "semble==0.9.2" python "${BASH_SOURCE[0]%/*}/build-semble-model.py" \
+uv run --no-project --with "semble==$SEMBLE_PIN" python "${BASH_SOURCE[0]%/*}/build-semble-model.py" \
     "$bekko_normalized"
 
 # MCP サーバーは Claude Code が zsh を通さずに起動するため、zshenv の SEMBLE_MODEL_NAME が
@@ -35,8 +38,9 @@ fi
 # 再実行で実体に届く。claude mcp add は既存登録があると失敗するためスキップ判定はしない。
 if ! command -v claude >/dev/null 2>&1; then
     echo "claude not found (Claude CodeへのMCP登録をスキップしました)" >&2
+    echo "Claude Code導入後に mise run install:semble を再実行すると登録されます" >&2
 else
     claude mcp remove semble -s user >/dev/null 2>&1 || true
     # -e は可変長引数なので、-- で区切ってから起動コマンドを書く。
-    claude mcp add semble -s user -e "SEMBLE_MODEL_NAME=$semble_model" -- uvx --from "semble[mcp]==0.9.2" semble
+    claude mcp add semble -s user -e "SEMBLE_MODEL_NAME=$semble_model" -- uvx --from "semble[mcp]==$SEMBLE_PIN" semble
 fi

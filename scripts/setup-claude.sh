@@ -37,7 +37,10 @@ if command -v jq >/dev/null 2>&1 && [ -f "$settings_file" ]; then
   # extraKnownMarketplaces から引く（未登録なら marketplace add を省略して install だけ試す）。
   while IFS= read -r plugin_ref; do
     [ -n "$plugin_ref" ] || continue
-    if grep -q "$plugin_ref" <<< "$installed_plugins"; then
+    # 導入済み判定はエントリ行（`❯ <plugin>@<marketplace>` 行）の末尾アンカーで行う。
+    # 単純な部分一致だと、接頭辞の異なる別プラグイン（例: x-dig@foo と dig@foo）の存在で
+    # 導入がスキップされ、失敗が静かになる
+    if grep -Eq "[[:space:]]*❯[[:space:]]+${plugin_ref}[[:space:]]*$" <<< "$installed_plugins"; then
       continue
     fi
     marketplace_name="${plugin_ref##*@}"

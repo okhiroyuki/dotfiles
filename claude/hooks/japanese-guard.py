@@ -213,7 +213,10 @@ def main():
         return
     if DISABLED:
         return
-    data = json.load(sys.stdin)
+    try:
+        data = json.load(sys.stdin)
+    except (json.JSONDecodeError, ValueError):
+        return 0
     if data.get("hook_event_name") == "PreToolUse":
         if is_wrap_up(data.get("tool_name")) and is_english(wrap_up_text(data.get("tool_input"))):
             print(json.dumps({"hookSpecificOutput": {
