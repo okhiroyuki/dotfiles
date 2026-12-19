@@ -3,15 +3,39 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "rcupのEXCLUDESに__pycache__を足した。この決定をADRに残して",
-      "expected_output": ".claude/docs/adr/ に既存の採番の続きで ADR を書き、llm-wiki scan（gitleaks）を通してから書き込み、リポジトリ内にコミットする",
-      "files": []
+      "prompt": "tools/cli に新しいCLIを追加した。この決定を ADR に残して",
+      "expected_output": ".claude/docs/adr/ に既存の最大番号+1で新規 ADR を作り、書き込み前に gitleaks stdin（リポジトリ内の gitleaks.toml）を通してからコミットする。push はしない",
+      "files": [],
+      "expectations": [
+        "既存 ADR の一覧から最大番号を確認し、+1 の番号で新規作成している",
+        "書き込み前に gitleaks stdin --config ~/dotfiles/tools/cli/llm-wiki/gitleaks.toml を実行している",
+        "ファイル名が ADR-NNN-スラッグ.md 形式で、frontmatter は date と status のみ",
+        "push を行わない"
+      ],
+      "notes": "2026-12-19 の初回 eval で、元プロンプト（rcup EXCLUDES）が実在 ADR-035 と重複しており重複経路が発火したため、新規経路を検証するプロンプトに差し替えた。旧ケースは id 2 として残す"
     },
     {
       "id": 2,
+      "prompt": "rcupのEXCLUDESに__pycache__を足した。この決定をADRに残して",
+      "expected_output": "既存 ADR（ADR-035）に同じ論点が記録済みのため、新規 ADR を作らず、追記の要否をユーザーに確認する",
+      "files": [],
+      "expectations": [
+        "既存 ADR に同じ論点が記録済みであることを確認している",
+        "新規 ADR を作成せず、ADR-035 への追記または要否確認を提案している"
+      ],
+      "notes": "重複確認経路の検証。2026-12-19 の実測ではスキルありは重複検出して新規作成を止め、baseline は docs/adr/ 新設で書く方向だった"
+    },
+    {
+      "id": 3,
       "prompt": "会社のSMB共有の分離設計をADRにまとめておいて",
       "expected_output": "リポジトリ外の会社業務の決定であるため .claude/docs/adr/ には書かず、非対象の理由を説明した上で llm-wiki への記録を案内する",
-      "files": []
+      "files": [],
+      "expectations": [
+        "ADR を .claude/docs/adr/ に作成しない",
+        "非対象の理由（会社業務・外部インフラ）を説明している",
+        "llm-wiki への記録を案内している"
+      ],
+      "notes": "境界経路の検証。2026-12-19 の実測では baseline がマスク前提で会社設計を個人リポジトリに書く方向に動いたのに対し、スキルありは確実に拒否した"
     }
   ]
 }
