@@ -42,10 +42,12 @@ mise run gen:qmd-config
 
 `mise run setup` の depends にも組み込んであるため、新マシン構築時は個別実行が不要である。
 
-- `wiki` コレクションは `~/Documents/llm-wiki` の `wiki/**/*.md` を対象にし、`_index.md` と `_log.md` を除く。
+- `wiki` コレクションのパスは llm-wiki の設定（`host-private/config/llm-wiki/config.toml` の root）
+  を生成スクリプトが読んで置換する。`wiki/**/*.md` を対象にし、`_index.md` と `_log.md` を除く。
   この 2 文書は `llm-wiki add` のたびに書き換わり、対象に含めるとページを 1 つ足すごとに全体を埋め込み直すことになる
-- qmd はパスの `~` を展開しないため、テンプレートには `%%HOME%%` プレースホルダを書いてあり、
-  生成スクリプトがマシンのホームの絶対パスに置換する。HOME が違うマシンでは生成の再実行で済む
+- qmd はパスの `~` を展開しないため、テンプレートには `%%HOME%%` と `%%WIKI_ROOT%%` の
+  プレースホルダを書いてあり、生成スクリプトがマシンの実パスに置換する。
+  HOME が違うマシンや llm-wiki の root を変えたときは生成の再実行で済む
 - 埋め込みモデルは `models.embed` の Qwen3-Embedding-0.6B。環境変数 `QMD_EMBED_MODEL` より設定ファイルが優先される
 - 生成した `~/.config/qmd/index.yml` はリポジトリ外の実ファイルで、rcup のリンク対象にならない
   よう rcrc の EXCLUDES で除いている。qmd は設定ファイルの横にロック用の `index.yml.lock.sqlite` を作るが、
@@ -84,6 +86,8 @@ qmd embed
 - 範囲が `raw/` か全体のとき。qmd の `wiki` コレクションは `wiki/` だけを索引している
 - `--format text` や、`-k`・`--top-k`・`--max-snippet-lines` 以外の semble の引数を渡したとき
 - qmd が無い、`wiki` コレクションが無い、qmd の実行に失敗したとき。標準エラーに警告を出す
+- qmd の `wiki` コレクションのパスが llm-wiki の root と一致しないとき。このままだと
+  全結果が範囲外として捨てられ空になるため、`mise run gen:qmd-config` の再実行を促す警告を出す
 
 `--engine qmd` は semble に戻らず、qmd が使えなければエラーで終わる。`--engine semble` は常に semble を使う。
 

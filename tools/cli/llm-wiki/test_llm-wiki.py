@@ -147,7 +147,23 @@ class LwikiTest(WikiFixture):
         # path サブコマンドは実体も表示する
         r = run("config", "path")
         self.assertEqual(r.returncode, 0)
-        self.assertIn("実体: %s" % target, r.stdout)
+        self.assertIn("実体: %s" % target.resolve(), r.stdout)
+
+    # ---- 連鎖・相対リンクでも最終的な実体を解決して表示する ----
+    def test_config_path_resolves_symlink_chain(self):
+        target = self.base / "real-config.toml"
+        target.write_text('root = "/tmp/x"\n', encoding="utf-8")
+        chain_xdg = self.base / "chain-xdg"
+        (chain_xdg / "llm-wiki").mkdir(parents=True)
+        # link1 は絶対リンク、config.toml は link1 への相対リンクの連鎖
+        (chain_xdg / "llm-wiki" / "link1").symlink_to(target)
+        (chain_xdg / "llm-wiki" / "config.toml").symlink_to("link1")
+        env = dict(os.environ, XDG_CONFIG_HOME=str(chain_xdg))
+        r = subprocess.run([sys.executable, str(SCRIPT), "config", "path"],
+                           capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        # macOS では /var が /private/var に解決されるため、期待値も解決して比べる
+        self.assertIn("実体: %s" % target.resolve(), r.stdout)
 
     # ---- add: decision ----
     def test_add_decision_autonumber_and_frontmatter(self):
@@ -389,6 +405,9 @@ class LwikiTest(WikiFixture):
         )
         self.assertEqual(r.returncode, 2)
         self.assertIn("root", r.stderr)
+        # 設定場所と設定コマンドの案内が欠落していないこと
+        self.assertIn("host-private/config/llm-wiki/config.toml", r.stderr)
+        self.assertIn("llm-wiki config set-root <path>", r.stderr)
 
 
 FAKE_SEMBLE = """#!/usr/bin/env python3
@@ -510,7 +529,8 @@ class QmdSearchTest(WikiFixture):
         path = os.pathsep.join([str(bindir), str(Path(sys.executable).parent), "/usr/bin", "/bin"])
         env = dict(os.environ, XDG_CONFIG_HOME=str(self.xdg), PATH=path,
                    FAKE_QMD_LOG=str(self.log), FAKE_QMD_ROOT=str(self.root),
-                   FAKE_QMD_OUT=json.dumps(list(qmd_results)), FAKE_SEMBLE_OUT=semble_out, **extra_env)
+                   FAKE_QMD_OUT=json.dumps(list(qmd_results)), FAKE_SEMBLE_OUT=semble_out)
+        env.update(extra_env)
         return subprocess.run([sys.executable, str(SCRIPT), "search", *args],
                               capture_output=True, text=True, env=env)
 
@@ -551,6 +571,14 @@ class QmdSearchTest(WikiFixture):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(json.loads(r.stdout)["engine"], "semble")
         self.assertIn("qmd が見つかりません", r.stderr)
+
+    def test_warns_when_qmd_collection_path_differs_from_root(self):
+        # collection のパスが root からずれていると、結果が範囲外として捨てられて
+        # 空になる。黙って空を返さず警告を出す
+        r = self.search("q", qmd_results=[self.qhit("wiki/Concepts/a.md")],
+                        FAKE_QMD_ROOT=str(self.root / "elsewhere"))
+        self.assertIn("一致しません", r.stderr)
+        self.assertIn(str(self.root / "elsewhere"), r.stderr)
 
     def test_falls_back_to_semble_without_collection(self):
         r = self.search("q", FAKE_QMD_NO_COLLECTION="1")

@@ -1,12 +1,16 @@
 # qmd の設定のテンプレート。scripts/gen-qmd-config.sh が下の path のプレースホルダを
-# マシンのホームの絶対パスに置換して ~/.config/qmd/index.yml に生成する。qmd はパスの
+# マシンの実パスに置換して ~/.config/qmd/index.yml に生成する（%%HOME%% はマシンの
+# ホーム、%%WIKI_ROOT%% は llm-wiki の config.toml の root）。qmd はパスの
 # ~ を展開しないため、実パスでの生成が必要。
 # private な collection(bookmeter・tabelog など)はこのファイルに書かず、
 # host-private/config/qmd/index.yml.private.template(コミット対象外)に置く。
 # スクリプトがその中身を collections: の下に連結して生成する。
 collections:
   wiki:
-    path: %%HOME%%/Documents/llm-wiki
+    # path は llm-wiki の設定(host-private/config/llm-wiki/config.toml の root)を
+    # 生成スクリプトが読んで %%WIKI_ROOT%% に置換する。root を変えたら
+    # `mise run gen:qmd-config` の再実行でこの collection を合わせる
+    path: %%WIKI_ROOT%%
     pattern: wiki/**/*.md
     ignore:
       - wiki/_index.md

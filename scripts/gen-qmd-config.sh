@@ -6,6 +6,10 @@ set -e
 # テンプレート(config/qmd/index.yml.template)の %%HOME%% を実パスに置換して
 # ~/.config/qmd/index.yml に生成する。生成物はリポジトリ外なのでコミットせず、
 # HOME が違うマシンや wiki の場所を変えたときはこのスクリプトの再実行で済む。
+# wiki コレクションのパスは llm-wiki の設定(~/.config/llm-wiki/config.toml の root、
+# rcup が host-private/config/llm-wiki からリンク)を単一ソースにして %%WIKI_ROOT%%
+# に置換する。設定が無い・root が読めないマシンでは既定の ~/Documents/llm-wiki を
+# 使い、警告を出す。llm-wiki の root を変えたらこのスクリプトを再実行する。
 # private な collection(bookmeter・tabelog など)は host-private/config/qmd/
 # index.yml.private.template(コミット対象外)に置き、collections: の下に連結する。
 # private 側のテンプレートが無いマシンでは連結せずに生成する。
@@ -15,6 +19,16 @@ template="$script_dir/../config/qmd/index.yml.template"
 private_template="$script_dir/../host-private/config/qmd/index.yml.private.template"
 out="$HOME/.config/qmd/index.yml"
 
+llm_wiki_config="${XDG_CONFIG_HOME:-$HOME/.config}/llm-wiki/config.toml"
+if [[ -f "$llm_wiki_config" ]]; then
+    wiki_root=$(sed -n 's/^[[:space:]]*root[[:space:]]*=[[:space:]]*"\(.*\)".*/\1/p' "$llm_wiki_config")
+    wiki_root="${wiki_root/#\~/$HOME}"
+fi
+if [[ -z "${wiki_root:-}" ]]; then
+    echo "警告: $llm_wiki_config が無いか root が読めないため、wiki コレクションに既定のパス ~/Documents/llm-wiki を使います" >&2
+    wiki_root="$HOME/Documents/llm-wiki"
+fi
+
 if [[ ! -f "$template" ]]; then
     echo "template not found: $template" >&2
     exit 1
@@ -23,7 +37,7 @@ fi
 mkdir -p "$(dirname "$out")"
 
 if [[ -f "$private_template" ]]; then
-    sed "s|%%HOME%%|$HOME|g" "$template" |
+    sed "s|%%HOME%%|$HOME|g; s|%%WIKI_ROOT%%|$wiki_root|g" "$template" |
         awk -v private="$private_template" '
             NR == FNR { frag[++n] = $0; next }
             /^collections:/ && n > 0 {
@@ -35,6 +49,6 @@ if [[ -f "$private_template" ]]; then
             { print }
         ' <(sed "s|%%HOME%%|$HOME|g" "$private_template") - > "$out"
 else
-    sed "s|%%HOME%%|$HOME|g" "$template" > "$out"
+    sed "s|%%HOME%%|$HOME|g; s|%%WIKI_ROOT%%|$wiki_root|g" "$template" > "$out"
 fi
 echo "wrote $out"
