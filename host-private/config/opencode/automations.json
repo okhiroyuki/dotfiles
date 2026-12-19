@@ -38,7 +38,7 @@
     "trigger": { "type": "cron", "cron": "0 7 * * 0", "tz": "Asia/Tokyo" },
     "action": {
       "type": "shell",
-      "command": "tabelog fetch && tabelog export && python3 \"$HOME/dotfiles/host-private/claude/skills/tabelog-cooper/scripts/build_corpus.py\" && (qmd update && qmd embed -c tabelog || echo \"qmd step failed (corpus は更新済み)\")"
+      "command": "tabelog fetch && tabelog export && python3 \"$HOME/dotfiles/host-private/claude/skills/tabelog-cooper/scripts/build_corpus.py\" && qmd update && qmd embed -c tabelog"
     }
   },
   {
@@ -46,7 +46,7 @@
     "trigger": { "type": "cron", "cron": "30 7 * * 0", "tz": "Asia/Tokyo" },
     "action": {
       "type": "shell",
-      "command": "bookmeter fetch && bookmeter export && python3 \"$HOME/dotfiles/host-private/claude/skills/bookmeter-cooper/scripts/build_corpus.py\" && (qmd update && qmd embed -c bookmeter || echo \"qmd step failed (corpus は更新済み)\")"
+      "command": "bookmeter fetch && bookmeter export && python3 \"$HOME/dotfiles/host-private/claude/skills/bookmeter-cooper/scripts/build_corpus.py\" && qmd update && qmd embed -c bookmeter"
     }
   },
   {
