@@ -12,7 +12,7 @@ collections:
     path: %%HOME%%/dotfiles/claude/skills/ryuzee-agile-advisor/references/corpus
     pattern: "*.md"
   bookmeter:
-    path: %%HOME%%/dotfiles/claude/skills/bookmeter-cooper/references/corpus
+    path: %%HOME%%/dotfiles/host-private/claude/skills/bookmeter-cooper/references/corpus
     pattern: "*.md"
   tabelog:
     path: %%HOME%%/dotfiles/host-private/claude/skills/tabelog-cooper/references/corpus

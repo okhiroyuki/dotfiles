@@ -55,7 +55,7 @@ corpus は個人の投稿内容であるため、コミット・再配布しな�
 1. `rcup` を実行し、`~/.claude/skills/tabelog-cooper` にリンクを張る。
 2. `scripts/gen-qmd-config.sh` を実行し、`tabelog` コレクションを含む `~/.config/qmd/index.yml` を生成する。
 3. corpus が空のときは `build_corpus.py` を実行する（既存の `~/Documents/Default Project/tabelog-export/raw/reviews.json` を読む。`--data-dir` で変更可）。その後に `qmd update && qmd embed -c tabelog` を実行する。
-4. 前提: qmd（ローカル実行）、`tabelog` CLI（`~/dotfiles/tools/cli/tabelog`、PATH 通り）、Python 3.9 以上（標準ライブラリのみ）。
+4. 前提: qmd（ローカル実行）、`tabelog` CLI（`~/dotfiles/host-private/tools/cli/tabelog`、PATH 通り）、Python 3.9 以上（標準ライブラリのみ）。
 
 ## 注意
 

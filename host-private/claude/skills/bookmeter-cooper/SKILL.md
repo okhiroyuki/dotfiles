@@ -46,7 +46,7 @@ index.tsv は検索の第一手段ではなく、読了日順の一覧と qmd �
 ## 更新（新着の読了を取り込む）
 
 1. `bookmeter fetch && bookmeter export` — 読書メーターから全件取得し、CSV/MD を更新する（約50秒）。
-2. `python3 ~/dotfiles/claude/skills/bookmeter-cooper/scripts/build_corpus.py` — CSV から corpus と index.tsv を再生成する（差分のみ書き換え）。
+2. `python3 ~/dotfiles/host-private/claude/skills/bookmeter-cooper/scripts/build_corpus.py` — CSV から corpus と index.tsv を再生成する（差分のみ書き換え）。
 3. `qmd update && qmd embed -c bookmeter` — qmd の索引と埋め込みを更新する。
 
 corpus は個人の読書記録・感想であるため、コミット・再配布しない（.gitignore 対象）。
