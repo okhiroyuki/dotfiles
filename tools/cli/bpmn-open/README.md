@@ -33,6 +33,8 @@ Zed では、`.bpmn` ファイルを開いた状態でコマンドパレット�
 
 ## 開発
 
+各コマンドは `tools/cli/bpmn-open/` ディレクトリ内で実行する（依存解決がパッケージ内の node_modules に依存するため）。
+
 ```bash
 mise run test:bpmn-open                                  # 自動配置のテスト
 BPMN_OPEN_NO_BROWSER=1 node bin/bpmn-open.mjs x.bpmn     # ブラウザを開かずに起動する

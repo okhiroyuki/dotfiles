@@ -19,6 +19,10 @@ iwasa-kosui/tanteki（日本語文書を構成から整えて産出するエー�
 - **textlint 二重体制**: opencode プラグイン（tools/textlint, ai-writing 系プリセット）= 編集時の自動検査、tanteki 同梱 lint.mjs（preset-japanese 系）= 産出時の合格条件。矛盾時はユーザーに確認し、確認できないときは産出時の合格条件を優先する
 - **検証**: evals.json 形式への移植はしない（サードパーティの eval 保守コストが見合わない）。実戦テスト1本（実設計書を tanteki に書かせ doc-reviewer と併用で品質確認）を常用の関門にする
 
+## 後日談（2026-12-19 追記）
+
+tanteki は `3f72e4c` で廃止し、日本語産出の規範は japanese-tech-writing スキルに統合した。`rules/tanteki.md` の削除と、setup-claude.sh の tanteki 再導入処理の削除（`186265e`）も同時に済んでいる。この ADR の決定・導入形態の記述は当時の記録であり、再現手順としては使えない。
+
 ## 却下した案
 
 - **dotfiles/claude/skills への取り込み（vendoring）**: バージョン固定・再現はできるが更新が手動取り込みになる。信頼できる作者の未改変利用なら管理コストが見合わない

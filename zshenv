@@ -32,7 +32,7 @@ unset _semble_bekko_normalized
 
 # ~/dotfiles/tools/cli/llm-wiki の llm-wiki CLI をどのディレクトリからでも使えるようにする。
 # tools/ は rcm 管理外なのでリポジトリ内のパスを直接 PATH に載せる。
-# llm-wiki 以外の tools/cli/<name> も必要になったら同様のブロックを足す。
+# llm-wiki 以外の tools/cli/<name> も同型のブロック（存在確認+重複チェック付き prepend）で足す。
 if [ -d "$HOME/dotfiles/tools/cli/llm-wiki" ]; then
   case ":$PATH:" in
     *":$HOME/dotfiles/tools/cli/llm-wiki:"*) ;;

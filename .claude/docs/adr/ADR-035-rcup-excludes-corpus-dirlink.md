@@ -44,7 +44,7 @@ chezmoi / GNU stow / bare git repo との比較では、次の根拠で移行を
 
 - 開発用の生成物やデータを dotfiles リポジトリのルートに追加したら、EXCLUDES の見直しが必要である（rcrc EXCLUDES の既存の学び（llm-wiki: wiki/Sessions/2026-11-13-rcrc-excludes-node-modules.md） と同じパターン）
 - corpus を持つスキルを新しく追加するときは、rcup で個別配布せず、dotfiles 側に実ディレクトリを置いてホームにディレクトリリンクを 1 本張る構成にする
-- dotfiles 側の `__pycache__/` 実体は Git 未管理である。`.gitignore` への追加は今後の候補として残す
+- dotfiles 側の `__pycache__/` 実体は Git 未管理にする（`__pycache__/` は .gitignore に追加済み。当初「追加候補」として残したが、実装済みになった）
 - corpus の生成・更新はリポジトリ側の実ディレクトリに対して行う。ホーム側のリンク先に実ディレクトリやコピーが作られると、`rcup` が「overwrite ...? [ynaq]」を尋ねる。即座に `y` と答えると中身を失う恐れがあるため、まず `diff -rq` で差分を見る。新規スキル追加時は corpus をリポジトリ側に置いてから `rcup` する
 
 ## 追記（2026-12-19・rcrc設定の全見直し）

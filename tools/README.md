@@ -12,11 +12,13 @@ dotfiles 管理下に置く、自作の CLI ツール・エディタ/ブラウ�
 
 各ディレクトリ内で個別にビルド・グローバルインストールして使います。
 
-| ツール                                 | 役割                                                                                      |
-| -------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [`scapple`](cli/scapple/README.md)     | Scapple の `.scap` ファイルを構造化 JSON に変換する CLI                                   |
-| [`llm-wiki`](cli/llm-wiki/README.md)   | LLM-wiki（`~/Documents/llm-wiki`）の配管 CLI。蓄積・検索・再インデックス                  |
-| [`bpmn-open`](cli/bpmn-open/README.md) | BPMN ファイルをブラウザの編集画面で開き、同じファイルへ保存する CLI。Zed のタスクから使う |
+| ツール                                 | 役割                                                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| [`scapple`](cli/scapple/README.md)     | Scapple の `.scap` ファイルを構造化 JSON に変換する CLI                                                                        |
+| [`llm-wiki`](cli/llm-wiki/README.md)   | LLM-wiki（llm-wiki の設定で決まる保存先）の配管 CLI。蓄積・検索・再インデックス                                                |
+| [`bookmeter`](cli/bookmeter/README.md) | 読書メーターの読了・感想を取得し、CSV・Markdown・統計を生成する CLI。PATH は zshenv が設定                                     |
+| [`bpmn-open`](cli/bpmn-open/README.md) | BPMN ファイルをブラウザの編集画面で開き、同じファイルへ保存する CLI。Zed のタスクから使う                                      |
+| [`qmd`](cli/qmd/qmd)                   | mise 管理の node 配下にインストールされた qmd を起動するラッパ（mise shim 対策）。PATH は zsh/configs/post/mise.zsh が維持する |
 
 ### 新しいCLIツールを追加する場合
 
@@ -32,17 +34,9 @@ dotfiles 管理下に置く、自作の CLI ツール・エディタ/ブラウ�
 
 ## エディタ/ブラウザ拡張（`extensions/`）
 
-ホストアプリ（VSCode・Chrome）独自の拡張機構でインストールします。更新時も再インストールが
-必要です（詳細は各拡張の README を参照）。ホストアプリごとに配布形式・インストール先が異なるため、
-`tools/extensions/<host>/<name>/` の2階層で管理しています。
-
-### VSCode拡張（`extensions/vscode/`）
-
-`.vsix` にパッケージ化し、`~/.vscode/extensions/` にインストールします。
-
-| 拡張                                                                       | 役割                                                                                  |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [`claude-status-vscode`](extensions/vscode/claude-status-vscode/README.md) | Claude Codeのセッション情報（コスト・コンテキスト使用率）をVSCodeステータスバーに表示 |
+拡張は現時点で存在しない（`claude-status` は sheldon 管理の CLI で、本ディレクトリの対象外）。
+拡張を追加する場合は、ホストアプリ（VSCode・Chrome）独自の拡張機構でインストールし、
+`tools/extensions/<host>/<name>/` の2階層で管理する。
 
 ### 新しい拡張を追加する場合
 

@@ -22,6 +22,8 @@ scapple <file.scap> --format text   # 人間が読みやすいテキスト
 
 ## 開発
 
+各コマンドは `tools/cli/scapple/` ディレクトリ内で実行する（tsx はこのパッケージの devDependencies にしかない）。
+
 ```bash
 pnpm exec tsx bin/scapple.ts <file.scap>   # ビルドせずに直接実行
 pnpm run build                             # dist/ にビルド

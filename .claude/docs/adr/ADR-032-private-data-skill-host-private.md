@@ -18,9 +18,13 @@ models_considered: []
 ## 運用手順
 
 1. 配置: `host-private/claude/skills/<スキル名>/` に置く。evals は引き続き rcup 配布外とし（[ADR-017](ADR-017-skill-evals-not-deployed-via-rcup.md)）、eval は host-private 側の配信元にある `evals/evals.json` を読む
-2. 配布: `rcup -d $HOME/dotfiles/host-private` でリンクを張る。`rcrc` の `DOTFILES_DIRS` に host-private は入っていないため、この一時指定が必要になる
-3. qmd: `config/qmd/index.yml.template` の collection パスを host-private 側に向けて `scripts/gen-qmd-config.sh` を実行し、その後 `qmd update` を実行する。内容が同一のファイルは再埋め込みされない
-4. 更新フロー: CLI（`host-private/tools/cli/bookmeter`、`host-private/tools/cli/tabelog`）で全件取得 → `build_corpus.py` で corpus 再生成 → `qmd update && qmd embed -c <collection>`
+2. 配布: 私用マシンで `rcup -B private` を実行すると `host-<name>/` がホスト規約で選ばれ、リンクが張られる（rcm の host 規約。`.claude/rules/rcm.md` を参照）
+3. qmd: private な collection は public テンプレートには書かず、`host-private/config/qmd/index.yml.private.template`（コミット対象外）に置く。`scripts/gen-qmd-config.sh` がこれを public テンプレートの `collections:` 直後に連結して `~/.config/qmd/index.yml` を生成する（[ADR-038](ADR-038-qmd-private-collections-separate-template.md)）。その後 `qmd update` を実行する。内容が同一のファイルは再埋め込みされない
+4. 更新フロー: CLI（`tools/cli/bookmeter`、`host-private/tools/cli/tabelog`）で全件取得 → `build_corpus.py` で corpus 再生成 → `qmd update && qmd embed -c <collection>`。bookmeter の CLI だけ共有側に置いている（公式サイトの読み取りという共用性の高い機能のため。tabelog は投稿取得で本人アカウントに依存するため host-private 側に置く）
+
+### 追記（2026-12-20）
+
+手順 3 は ADR-038（2026-12-19）の決定で置き換えた。旧手順（public テンプレートのパスを host-private 側に向けて生成）は private パスを public リポジトリに露出させるため、使ってはいけない。手順 2 の「`rcup -d $HOME/dotfiles/host-private` を使う一時指定」も rcm の host 規約の理解と合わないため、`rcup -B private` の方式に訂正した。手順 4 の bookmeter CLI の所在は誤記で、実体は `tools/cli/bookmeter` である。
 
 ## build_corpus.py のテスト方式
 
