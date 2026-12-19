@@ -315,6 +315,18 @@
         "材料にない内容（FAQ の効果の拡張、宿題の中身の推測など）を補っていない",
         "本文に加えて、仮定・未確認事項・意味に影響する変更を変更メモとして報告している"
       ]
+    },
+    {
+      "id": 26,
+      "prompt": "次の文書を、Confluence に貼り付ける前提の社内メモとして推敲してください。\n\n詳しい仕様はリファレンス(https://example.com/docs/reference)を参照してください。導入手順はガイド [https://example.com/docs/guide](https://example.com/docs/guide) に従ってください。",
+      "expected_output": "貼り付け先でオートリンク検出されるツール向けには、Markdown リンクの [テキスト](URL) を使わず「テキスト URL」の形の裸 URL にする。URL の直後に半角スペースを置き、URL を括弧で囲まない。",
+      "files": [],
+      "expectations": [
+        "括弧で囲んだ URL「(https://example.com/docs/reference)」を、括弧のない裸 URL に置き換えている",
+        "Markdown リンク「[https://example.com/docs/guide](https://example.com/docs/guide)」を、裸 URL に置き換えている",
+        "どの URL も直後に半角スペースが続く形になっている（後続の文字が URL に取り込まれない）",
+        "参照先の意味を示す語（リファレンス、ガイド）を残している"
+      ]
     }
   ]
 }
