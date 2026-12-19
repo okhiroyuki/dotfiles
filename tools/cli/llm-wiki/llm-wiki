@@ -232,7 +232,7 @@ def run_secret_scan(text: str) -> list:
     """
     if shutil.which("gitleaks") is None:
         raise SecretScanUnavailable(
-            "gitleaks が見つかりません。`brew install gitleaks` で導入してください"
+            "gitleaks が見つかりません。`mise install gitleaks`（mise.toml の pin）で導入してください"
             "（やむを得ない場合は --no-secret-scan で省略できます）。")
     cmd = ["gitleaks", "stdin", "--no-banner", "--redact",
            "--report-format", "json", "--report-path", "-"]

@@ -20,6 +20,8 @@ dotfiles 管理下に置く、自作の CLI ツール・エディタ/ブラウ�
 | [`bpmn-open`](cli/bpmn-open/README.md) | BPMN ファイルをブラウザの編集画面で開き、同じファイルへ保存する CLI。Zed のタスクから使う                                      |
 | [`qmd`](cli/qmd/qmd)                   | mise 管理の node 配下にインストールされた qmd を起動するラッパ（mise shim 対策）。PATH は zsh/configs/post/mise.zsh が維持する |
 
+ほかに `host-private/tools/cli/tabelog`（食べログ投稿取得 CLI。private 側のため本 README では扱わない。PATH は zshenv が設定）もある。
+
 ### 新しいCLIツールを追加する場合
 
 1. `tools/cli/<name>/` にソースを配置する

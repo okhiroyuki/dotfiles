@@ -51,6 +51,9 @@
     「opencode-automations-parent」は同期スクリプトが自動で確保する)
   - shell action は作成時にセッションでの承認が必要(HTTP からの無人作成は不可)
   - 定義を変えた場合は既存 automation を削除してから同期を再実行する
+  - shell action のコマンドを変えるときは TUI での手動更新が必要（API からの無人作成・更新は不可）。
+    たとえば corpus 更新 automation の「qmd embed 失敗を終了コード 0 で握りつぶす」を非ゼロに変える改善は
+    TUI 作業として残っている（点検で指摘済み）
   - 「changedetection-stack 更新」automation は当該リポジトリの管轄で、automations.json には含めない
 - 新マシン構築時は `~/.config/opencode` に package.json(依存: `@opencode/plugin`)を作成し
   `npm install` を実行する。バージョンは `opencode --version` に合わせる
@@ -67,11 +70,16 @@
   runtime 側(`~/.config/opencode`)は本体更新の 3 手順セットの中で `npm install` により合わせる
 - crit は private 専用。`crit install opencode` の出力を `config/opencode/commands/crit.md` に
   vendoring する（更新は一時dirで `crit install opencode` を実行し差分を反映、その後 dprint fmt）。
-  CLIリファレンススキルは `agents/skills/crit-cli/`（`~/.agents/skills` に展開）。
+  注意: `crit install` は cwd 直下に `.opencode/`・`opencode.jsonc` を作る。rcup リンク先を
+  実ファイルで置き換えることもあるため、実行後はリンクの状態と cwd の残骸を確認する。
+  CLIリファレンススキルは `agents/skills/crit-cli/`（`~/.agents/skills` に展開。crit・crit-story も
+  同様に vendoring）。
   プラグインは install物の V1 版を使わず V2 版（plugins/crit.ts）を使う
 - 設定・状態は XDG 側（`~/.config/crit/config.json` と `~/.local/state/crit/`、2026-12-20 に
   `crit migrate-xdg` で移行済み。dotfiles 管理外）。vendoring 更新のあとは `crit check` で
-  outdated がゼロであることを確認する（crit 自身が同版内の integration 変化も検出できる）
+  outdated がゼロであることを確認する。ただし `crit check` は agent 別（codex・github-copilot・
+  cursor など）の outdated を繰り返し報告することがあり、marketplace 側は
+  `claude plugin marketplace update crit` で都度更新する
 - 本家 dig（dig@kuu-marketplace）は Claude Code ではプラグイン、OpenCode では上流 `dig/commands/dig.md` を
   `config/opencode/commands/dig.md` に vendoring する（AskUserQuestion は質問ツールに読み替え、TodoWrite は除去）。
   更新は一時dirで上流 dig.md を取得し差分を反映、その後 dprint fmt。基準ファイルは `scripts/upstream-drift/`

@@ -26,6 +26,8 @@ Then run the private setup (note: restore the private qmd collection template
 first — see below — so that `mise run setup` generates the qmd config with it):
 
 ```zsh
+# This procedure is for the private machine. On a work machine, use the shared
+# Brewfile/`rcup` without `-B private` (see the Update section).
 brew bundle --file=host-private/Brewfile
 env RCRC=$HOME/dotfiles/rcrc rcup -B private
 ```
@@ -47,12 +49,15 @@ Claude Code and OpenCode are not installed by the Brewfile. Install them and fin
 bash scripts/setup-claude.sh   # Claude Code CLI and plugins
 mise run schedule:plugins      # register the daily plugin-update job (launchd)
 npm install -g @tobilu/qmd@2.9.0   # primary search engine for llm-wiki (version is updated by Renovate)
-qmd update && qmd embed        # build the initial index (10+ min; see tools/cli/llm-wiki/README.md)
+qmd update && qmd embed        # build the initial index (10+ min; see tools/cli/llm-wiki/README.md).
+                               # Restore the wiki data and corpora first (see host-private/AGENTS.md
+                               # checklist item 8) so the index is not built empty
 mise run install:scapple       # optional: global CLI used by the scapple skill
 mise run install:bpmn-open     # optional: global CLI used by the bpmn-open skill
 ```
 
-OpenCode is installed standalone (not via brew); the first-time steps are described in
+The OpenCode **CLI** is not installed by the Brewfile (standalone; the Desktop cask is).
+The first-time steps are described in
 [host-private/AGENTS.md](host-private/AGENTS.md). When Claude Code becomes available,
 re-run `mise run setup` so that the semble MCP server gets registered.
 
@@ -60,12 +65,13 @@ re-run `mise run setup` so that the semble MCP server gets registered.
 not committed) needs to be restored from a backup before `mise run setup` regenerates the
 qmd config; otherwise the bookmeter/tabelog collections stay missing (see ADR-038).
 
-Note that `karabiner.json`, `zed/settings.json`, `claude/settings.json`, and `~/.gitconfig`
+Note that `karabiner.json` and its `assets/complex_modifications/` (GUI imports can add new
+files there), `zed/settings.json`, `claude/settings.json`, and `~/.gitconfig`
 are rewritten by their apps or by standard commands (`git config --global` writes the include
-_source_, not `~/.gitconfig.local`; `crit` may store runtime state — including `auth` — in
-`~/.crit.config.json`, which is linked to the tracked `crit.config.json`). Check `git diff`
-after such operations and take the changes into the repo deliberately (see
-`host-private/AGENTS.md`).
+_source_, not `~/.gitconfig.local`). crit keeps its config and runtime state (including
+`auth`) under `~/.config/crit` and `~/.local/state/crit` — outside this repo since the
+XDG migration (see `host-private/AGENTS.md`). Check `git diff`
+after such operations and take the changes into the repo deliberately.
 
 ## Update
 
@@ -103,7 +109,8 @@ mise run test       # 全テスト（scapple / bpmn-open / bookmeter / llm-wiki 
 ```
 
 CI (`.github/workflows/check.yml`) simply runs `mise run check`.
-Note: the pre-push hook runs the full test suite only when `tools/cli/*` changed.
+Note: the pre-push hook runs the full test suite only when `tools/cli/scapple/**` or
+`tools/cli/bpmn-open/**` changed (CI covers the rest).
 
 ## License
 

@@ -33,6 +33,7 @@ qmd ラッパは node のバージョンを書かず、`~/.local/share/mise/inst
 導入後の動作と検証結果は次のとおりである。
 
 - 週次 automation（日曜 7:00 tabelog / 7:30 bookmeter JST、timeout 15分）が `fetch && export && build_corpus.py && qmd update && qmd embed -c <collection>` を実行する
+  （追記 2026-12-20: cron 定義は automations.json にある。timeout の個別指定は定義に無く、opencode 側の既定に依存する）
 - bookmeter は実データで655件のうち先頭3ページで打ち切り、qmd は変更23ファイルのみ再埋め込み（2秒）だった
 - tabelog は実データで48件すべて更新日が一致し、詳細取得0件だった
 - テストは bookmeter 32件・tabelog 23件（差分判定 `should_refetch` の5件を追加）を通過した

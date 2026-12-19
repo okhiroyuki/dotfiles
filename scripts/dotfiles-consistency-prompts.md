@@ -17,9 +17,9 @@ OpenCode automation「dotfiles整合性点検」が explore サブエージェ�
 - scapple・bpmn-open は `pnpm add -g .` でのグローバルインストールを意図する
 - ryuzee・bookmeter・tabelog の corpus ディレクトリリンクは `rcrc` の SYMLINK_DIRS（`*references/corpus`）で rcup 管理下に配布される（`7bc9737`。個別366件をディレクトリリンク1本に統一）
 - 3周目・4周目の修正で以下は解消済み: tools/README の拡張節・CLI 表、ルート README の test 内訳、zshenv の未来形コメント、scapple/bpmn-open の cwd 記述、lint:text の不在 glob、AGENTS.md の準自動修復記述、bookmeter README の fetch 記述、semblem 関係の pin 抽出（eval:semble-model・semble-pin.zsh・テスト）、doc-review の root 読み取り、pnpm の source 順序、dangling リンク、record の命令不実行規定
-- 5周目の修正で以下も解消済み: crit の XDG 移行（`crit migrate-xdg`。`crit.config.json` はリポジトリから削除、doc-review の crit 状態参照は XDG 優先、crit.ts は share_targets 対応）、`~/.gitconfig.local` の用途文書化、`git config --global` の書き戻し先の注意（README・gitconfig・mise config）、cursor のみの検索語クォート規律を3ホストに反映、jq のハードコードを command -v 優先に変更、COPY_ALWAYS 更新後の rcup 実行（rcm.md に規程化）、bpmn-open の導入、node pin の相互参照コメント、ADR-006 に bpmn-open 追加の追記、tools/cli/qmd に README 新設
-- 受け入れて維持するもの（これ以上は直さない）: bookmeter・tabelog のデータディレクトリ既定値重複（環境変数が共通フックとして機能）、notify 関数・ntfy topic パス重複（AGENTS.md に修正箇所の目安）、AGENTS.md 内の shorthand 表記（host-private 基準の文書）、grove-search スキル内の作業ディレクトリ重複、`gitleaks dir` は手動確認運用（fingerprint がマシン固有のためゲート外）
-- 未決事項（判断が本人に残る保留）: pnpm 11.17.0 スタンドアロン残骸の削除（pnpm 管理領域のため手動確認が必要）、rcrc の `AGENTS.md`・`config/opencode/tests` 休眠エントリ（防御として維持）、cursor への crit integration 非導入（cursor の review エージェントは crit を使わないため意図的と判断）
+- 6周目の修正で以下も解消済み: renovate.json の matchStrings を SEMBLE_PIN 行に追従（semble の pin 更新 PR が黙って止まっていた回帰）、CI を fetch-depth 0 に変更（gitleaks が全履歴を見られるように）、lint:secrets-staged を pre-commit に追加、commit-message.ts に -am 結合フラグ処理と規約相互参照コメント、workflow に permissions: contents: read、gitleaks を Homebrew から外して mise 管理に一本化、crit vendoring の更新（crit・crit-story を新規 vendoring、AGENTS.md に `crit install` の cwd・symlink 注意を追記）、README の crit 注記・pre-push 条件・OpenCode CLI 表記・qmd 復元前提の修正、home 側残骸（pycache リンク・空スキルディレクトリ）の掃除
+- 受け入れて維持するもの（これ以上は直さない）: bookmeter・tabelog のデータディレクトリ既定値重複（環境変数が共通フックとして機能）、notify 関数・ntfy topic パス重複（AGENTS.md に修正箇所の目安）、AGENTS.md 内の shorthand 表記（host-private 基準の文書）、grove-search スキル内の作業ディレクトリ重複、`gitleaks dir` は手動確認運用（fingerprint がマシン固有のためゲート外）、`.gitignore` の Node テンプレート由来の裸パターン（将来リスクのみ）
+- 未決事項（判断が本人に残る保留）: rcrc の `AGENTS.md`・`config/opencode/tests` 休眠エントリ（防御として維持）、cursor への crit integration 非導入（cursor の review エージェントは crit を使わないため意図的と判断）、hex スキルはホーム側の管理外実ファイル（管理下に置くかは本人判断）、corpus 更新 automation の「qmd embed 失敗を握りつぶす」改善は shell action のため TUI 作業として残存、`crit check` が marketplace キャッシュの outdated を報告し続ける件（repo 側 vendoring が正であれば crit 側の表示上の問題）
 
 ## 1. 文書と実装の乖離
 
@@ -67,4 +67,4 @@ lefthook.yml、.github/workflows/*.yml、mise.toml の check/lint/test を並べ
 
 ## 12. 外部ツールの提供機能の追随
 
-外部ツール（crit・opencode・rcm など）が設定の置き場所や移行コマンドを提供しているとき、リポジトリ側の運用がそれに追従しているかを確認する。手がかりは各ツールの `--help` やドキュメントの「legacy 設定位置」「migrate コマンド」「推奨配置」。ツールの推奨が変わったのに dotfiles 側が旧位置のままのときは、移行コマンドの効果（実測が必要なら確認事項）と移すメリット・デメリットを提案として示す。crit の `~/.crit.config.json`（legacy 位置・`migrate-xdg` 提供済み）は未決事項として既知に記載がある。
+外部ツール（crit・opencode・rcm など）が設定の置き場所や移行コマンドを提供しているとき、リポジトリ側の運用がそれに追従しているかを確認する。手がかりは各ツールの `--help` やドキュメントの「legacy 設定位置」「migrate コマンド」「推奨配置」。ツールの推奨が変わったのに dotfiles 側が旧位置のままのときは、移行コマンドの効果（実測が必要なら確認事項）と移すメリット・デメリットを提案として示す。crit は `~/.crit.config.json`（legacy 位置）から XDG への移行を 2026-12-20 に実施済みで、移行後の追随漏れ（doc-review の状態参照・vendoring 文書の旧パスなど）もこの観点で点検する。

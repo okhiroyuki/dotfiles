@@ -5,12 +5,11 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "sembleバージョン固定を更新する(install-semble.sh の CLI・モデル・MCP 登録と test_install-semble.sh の期待値を同一版に保つ)",
+      "description": "sembleバージョン固定を更新する（install-semble.sh の SEMBLE_PIN を真実とし、CLI・モデル・MCP 登録とテスト・eval タスク・semble-pin.zsh は同じ値を読む。pin を変数化したため matchStrings は SEMBLE_PIN 行を見る）",
       "managerFilePatterns": [
-        "/^scripts/install-semble\\.sh$/",
-        "/^scripts/test_install-semble\\.sh$/"
+        "/^scripts/install-semble\\.sh$/"
       ],
-      "matchStrings": ["semble(?:\\[mcp\\])?==(?<currentValue>[0-9][0-9.]*)"],
+      "matchStrings": ["SEMBLE_PIN=\"(?<currentValue>[0-9][0-9.]*)\""],
       "depNameTemplate": "semble",
       "datasourceTemplate": "pypi"
     }

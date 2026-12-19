@@ -14,6 +14,9 @@ const PREFIXES = [
   "WIP",
 ]
 const MAX_DESC = 50
+// 規約の基準（PREFIXES・MAX_DESC・VAGUE・PREFIX_RE）は Claude 側の
+// claude/hooks/validate-commit-message.py が先に保つ。どちらかを変えるときは
+// 両方を同じ値に揃える（AI_SIGNATURES は ADR-037 どおりハーネス差を許容）
 const VAGUE = new Set(["fix", "update", "更新", "修正", "wip", "変更", "対応"])
 const AI_SIGNATURES = ["Co-Authored-By: Claude", "Generated with Claude Code", "🤖"]
 
@@ -78,6 +81,15 @@ function messagesFrom(tokens: string[]): string[] {
       out.push(t.slice("--message=".length))
     } else if (t.startsWith("-m") && t.length > 2) {
       out.push(t.slice(2))
+    } else if (t.startsWith("-") && t.length > 1 && t.slice(1) !== "m" && /^[a-z]+$/.test(t.slice(1)) && t.slice(1).includes("m")) {
+      // 結合フラグ（-am・-nm 等）は直後の引数がメッセージになる。
+      // ここで拾わないと `git commit -am ...` が素通りする（Claude 側の
+      // validate-commit-message.py と同じ処理。規約の実体は py 側が先に保つ）
+      const next = tokens[i + 1]
+      if (i + 1 < tokens.length && !next.startsWith("-")) {
+        out.push(next)
+        i++
+      }
     }
   }
   return out

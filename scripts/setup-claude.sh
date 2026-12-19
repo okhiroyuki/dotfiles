@@ -49,8 +49,10 @@ if command -v jq >/dev/null 2>&1 && [ -f "$settings_file" ]; then
     [ -n "$plugin_ref" ] || continue
     # 導入済み判定はエントリ行（`❯ <plugin>@<marketplace>` 行）の末尾アンカーで行う。
     # 単純な部分一致だと、接頭辞の異なる別プラグイン（例: x-dig@foo と dig@foo）の存在で
-    # 導入がスキップされ、失敗が静かになる
-    if grep -Eq "[[:space:]]*❯[[:space:]]+${plugin_ref}[[:space:]]*$" <<< "$installed_plugins"; then
+    # 導入がスキップされ、失敗が静かになる。plugin_ref を grep の正規表現として素通し
+    # しないよう、メタ文字をエスケープする
+    escaped_ref=$(printf '%s' "$plugin_ref" | sed 's/[][\.*^$+?()|{}]/\\&/g')
+    if grep -Eq "[[:space:]]*❯[[:space:]]+${escaped_ref}[[:space:]]*$" <<< "$installed_plugins"; then
       continue
     fi
     marketplace_name="${plugin_ref##*@}"

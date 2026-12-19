@@ -1,12 +1,12 @@
 ---
 name: crit-cli
-description: Use when an agent needs to author or reply to crit inline comments programmatically (including multi-agent workflows commenting on shared code/plans/docs/proposals), publish or unpublish a crit review with crit share, sync a crit review to or from a GitHub PR or GitLab MR, or read/interpret a crit review JSON file. Covers crit comment, crit share, crit unpublish, crit pull, crit push, review file format, and resolution workflow. Not for invoking an interactive review loop — that's the `/crit` command.
-compatibility: opencode
+description: Use when an agent needs to author or reply to crit inline comments programmatically (including multi-agent workflows commenting on shared code/plans/docs/proposals), publish or unpublish a crit review with crit share, sync a crit review to or from a GitHub PR or GitLab MR, or read/interpret a crit review JSON file. Covers crit comment, crit share, crit unpublish, crit pull, crit push, review file format, and resolution workflow. Not for invoking an interactive review loop — that's the `crit` skill.
+user-invocable: false
 ---
 
 # Crit CLI Reference
 
-> If a plan was just written and the user said `/crit` or `crit`, invoke the `/crit` command — do not use this reference skill. This skill covers CLI operations like `crit comment`, `crit pull/push`, and `crit share`.
+> If a plan was just written and the user said "crit" or "review", use the `$crit` skill instead — it covers the full review loop. This skill covers CLI operations like `crit comment`, `crit pull/push`, and `crit share`.
 
 Comments have three scopes:
 
@@ -31,14 +31,6 @@ crit comments [path]     # explicit review.json or .crit directory
 ```
 
 Review-level comments are listed first — easy to miss in raw `review.json`. Uses the same review resolution as `crit comment` (`--output`, `--plan`, daemon session).
-
-## Reconnecting to a stored review
-
-`crit resume [--list | <id>]` reopens a past review saved under
-`~/.crit/reviews`. Without arguments it shows an interactive picker of stored
-reviews, newest first. It restarts the daemon in the review's recorded
-directory. Reviews stored outside that root are not listed in the picker.
-Reconnect a plan review with `crit plan --name <slug>` instead.
 
 ## Multiple active sessions
 
@@ -70,7 +62,7 @@ The JSON status output exposes the candidates in `sessions`.
         {
           "id": "rp_b4a5c6",
           "body": "Thanks, addressed the minor issues",
-          "author": "OpenCode"
+          "author": "Codex"
         }
       ]
     }
@@ -91,7 +83,7 @@ The JSON status output exposes the candidates in `sessions`.
             {
               "id": "rp_c7d8e9",
               "body": "Fixed by extracting to helper",
-              "author": "OpenCode"
+              "author": "Codex"
             }
           ]
         }
@@ -107,33 +99,38 @@ Field rules:
 - `quote` (optional): the specific text the reviewer selected — narrows scope within the line range. Focus changes on the quoted text rather than the entire range.
 - `anchor` (line comments): full text of the commented lines when placed. When edits shift line numbers, locate content by anchor rather than trusting `start_line`/`end_line`.
 - `drifted: true`: original content was removed or heavily rewritten — line numbers are approximate at best.
-- Comment IDs are stable across review rounds, and comments follow file renames. So an ID from a previous round is still valid. For heavily edited regions, quoted text or anchors remain the more reliable locator.
 - Unresolved comments may have `replies` — read them before acting.
 
 ## Authoring comments
 
 ```bash
 # Review-level (general feedback)
-crit comment --author 'OpenCode' '<body>'
+crit comment --author 'Codex' '<body>'
 
 # File-level (whole file, no line numbers)
-crit comment --author 'OpenCode' <path> '<body>'
+crit comment --author 'Codex' <path> '<body>'
 
 # Line (single line or range)
-crit comment --author 'OpenCode' <path>:<line> '<body>'
-crit comment --author 'OpenCode' <path>:<start>-<end> '<body>'
+crit comment --author 'Codex' <path>:<line> '<body>'
+crit comment --author 'Codex' <path>:<start>-<end> '<body>'
+
+# DOM pin (live review or HTML preview). File:line is rejected there.
+crit comment --author 'Codex' --selector '<css>' '<body>'
+crit comment --author 'Codex' --selector '<css>' --route <path> '<body>'
 
 # Reply to an existing comment
-crit comment --reply-to <id> --author 'OpenCode' '<body>'
+crit comment --reply-to <id> --author 'Codex' '<body>'
 ```
 
 Hard rules:
 
-- **Always pass `--author 'OpenCode'`** so comments are attributed correctly.
+- **Always pass `--author 'Codex'`** so comments are attributed correctly.
 - **Always single-quote the body** — double quotes break on backticks and shell metachars.
 - **Line numbers reference the file on disk** (1-indexed), not diff line numbers.
 - **Reply bodies support markdown** — use code fences and inline code where helpful.
+- **Point at another comment by its id.** `crit comment` prints the new id (`Added comment c_1a2b3c on …`). Write `c_1a2b3c`, or a link like `[the first case](#c_1a2b3c)`, in a body and the reviewer can click it to jump to that comment. When one problem repeats, explain it once and point the other comments at it. Don't write full URLs: you don't know which host the reviewer opened.
 - **Only pass `--resolve` when the user explicitly asks.** Never resolve proactively. Same rule applies to the `resolve` field in `--json` mode.
+- **Live reviews and HTML preview** do not take `<path>:<line>`. Pin with `--selector <css>`. `--route` is the page path (default `/` for live, `/preview-content` for preview). In `--json`, use `"selector"` and `"route"`.
 
 ## Bulk commenting (3+ comments)
 
@@ -148,29 +145,31 @@ echo '[
   {"file": "src/auth.go", "line": "50-55", "body": "Extract to helper"},
   {"reply_to": "c_a1b2c3", "body": "Fixed — added null check"},
   {"reply_to": "r_f1e2d3", "body": "Done"}
-]' | crit comment --json --author 'OpenCode'
+]' | crit comment --json --author 'Codex'
 ```
 
 **For multi-paragraph bodies, prefer `--file`.** A literal newline inside a `"body"` string breaks JSON parsing, and shell-quoted heredocs make this easy to introduce by accident. Write the JSON to a temp file (use your file-edit tool), then:
 
 ```bash
-crit comment --json --file /tmp/crit-bulk.json --author 'OpenCode'
+crit comment --json --file /tmp/crit-bulk.json --author 'Codex'
 ```
 
 `--file -` is an explicit "read stdin" if you ever need it.
 
 Per-entry schema:
 
-| Field           | Type       | Required           | Notes                                                 |
-| --------------- | ---------- | ------------------ | ----------------------------------------------------- |
-| `file` / `path` | string     | line/file comments | Relative path. `path` alone (no `line`) → file-level. |
-| `line`          | int/string | line comments      | `42` or `"45-47"`                                     |
-| `end_line`      | int        | optional           | Defaults to `line`                                    |
-| `body`          | string     | always             |                                                       |
-| `author`        | string     | optional           | Per-entry override; falls back to `--author`          |
-| `scope`         | string     | optional           | `"review"` / `"file"` — usually inferred              |
-| `reply_to`      | string     | replies            | Comment ID (`c_…` or `r_…`)                           |
-| `resolve`       | bool       | optional           | Only when user explicitly asks                        |
+| Field           | Type       | Required           | Notes                                                                                                   |
+| --------------- | ---------- | ------------------ | ------------------------------------------------------------------------------------------------------- |
+| `file` / `path` | string     | line/file comments | Relative path. `path` alone (no `line`) → file-level.                                                   |
+| `line`          | int/string | line comments      | `42` or `"45-47"`                                                                                       |
+| `end_line`      | int        | optional           | Defaults to `line`                                                                                      |
+| `body`          | string     | always             |                                                                                                         |
+| `author`        | string     | optional           | Per-entry override; falls back to `--author`                                                            |
+| `scope`         | string     | optional           | `"review"` / `"file"` — usually inferred                                                                |
+| `reply_to`      | string     | replies            | Comment ID (`c_…` or `r_…`)                                                                             |
+| `resolve`       | bool       | optional           | Only when user explicitly asks                                                                          |
+| `quote`         | string     | optional           | Line comments only: the exact text the comment is about, when it is part of the lines                   |
+| `quote_offset`  | int        | optional           | Where `quote` starts in the lines' text, whitespace collapsed (as the web UI records it); needs `quote` |
 
 Scope inference (when `scope` omitted): has `reply_to` → reply; no `file`/`path` and no `line` → review-level; `path` but no `line` → file-level; `file`/`path` + `line` → line.
 
@@ -179,69 +178,49 @@ Scope inference (when `scope` omitted): has `reply_to` → reply; no `file`/`pat
 Comment IDs are unique per session, but the same ID can collide across files. If `crit comment` errors with "comment found in multiple files", disambiguate with `--path`:
 
 ```bash
-crit comment --reply-to c_a1b2c3 --path src/auth.go --author 'OpenCode' 'Fixed the null check'
+crit comment --reply-to c_a1b2c3 --path src/auth.go --author 'Codex' 'Fixed the null check'
 ```
 
 In `--json` mode, set the `file` field on the entry. Review-level IDs (`r_…`) are globally unique and never need this.
 
 ## Plan-mode comments
 
-Plan reviews (via `crit plan` or the ExitPlanMode hook) store the review file in `~/.crit/plans/<slug>/`. **Always pass `--plan <slug>`** — without it, `crit comment` looks in the project root and won't find the comments. The slug is shown in the review feedback prompt.
+Plan reviews (via `crit plan` or the ExitPlanMode hook) store the review file in `<state>/plans/<slug>/` (`<state>` is crit's state folder: `~/.local/state/crit/` on new installs, `~/.crit/` on existing ones). **Always pass `--plan <slug>`** — without it, `crit comment` looks in the project root and won't find the comments. The slug is shown in the review feedback prompt.
 
 ```bash
-crit comment --plan my-plan-2026-03-23 --reply-to c_a1b2c3 --author 'OpenCode' 'Updated the plan'
+crit comment --plan my-plan-2026-03-23 --reply-to c_a1b2c3 --author 'Codex' 'Updated the plan'
 ```
-
-## Japanese filenames
-
-When a reviewed file has a Japanese (multibyte) or punctuation-heavy
-filename, the browser may fail to resolve it. Symptoms: the file does not
-render, or comments do not anchor to its lines. In that case:
-
-1. Rename the file to a simple **English** name, not merely ASCII-mangled.
-   Example: `git mv '設計概要.md' design-overview.md`
-2. Re-run `crit` so the browser resolves the new path.
-3. Restore the original name with `git mv` after the review round ends.
-
-Do not leave line comments on a file that failed to render. They may attach
-to the wrong lines. If the file cannot be renamed, use a **file-level**
-comment instead.
 
 ## GitHub PR / GitLab MR Integration
 
 ```bash
-crit pull [number|url]                                 # Fetch PR/MR review comments into the review file
-crit push [--dry-run] [--event <type>] [-m <msg>] [number|url]  # Post review comments to a PR/MR
-crit pull --forge gitlab 42                            # Force GitLab when auto-detect is ambiguous
-```
-
-Starting a review of a remote diff also works headlessly:
-
-```bash
-crit --pr <num|url>            # GitHub pull request
-crit --mr <iid|url>            # GitLab merge request
-crit --range <base>..<head>    # Commit range
+crit pull [number|url]                                   # Fetch PR/MR review comments into the review file
+crit push [--dry-run] [--event <type>] [-m <msg>] [n]    # Post review comments to a PR/MR
+crit push --viewed [n]                                   # Also tick files marked viewed on the GitHub PR
+crit push --commit <sha> [n]                             # Pin the review to the reviewed commit; in CI pass the PR/MR head SHA, not the merge commit
+crit pull --viewed [n]                                   # Also fetch files ticked viewed on the GitHub PR
+crit pull --forge gitlab 42                              # Force GitLab when auto-detect is ambiguous
 ```
 
 Requires `gh` CLI installed and authenticated. PR number is auto-detected from the current branch.
 
-`--event` values: `comment` (default), `approve`, `request-changes`. `-m` adds a review-level body message.
+`--event` values: `comment` (default), `approve`, `request-changes`. `-m` adds a review-level body message. With `--commit`, GitHub records the review (approval included) on the pinned commit; GitLab refuses `--event approve` unless the pin is still the MR head.
 
 ## Sharing
 
 ```bash
 crit share <file> [file...]                          # Upload and print URL
-crit share --preview <file.html>                     # Share a local HTML render as a preview
+crit share --share-url <url> <file>                  # Target a specific Crit deployment
 crit share --qr <file>                               # Also print QR code (terminal only)
 crit share --org <slug> <file>                       # Share under an organization
 crit share --org <slug> --visibility unlisted <file> # Org share with explicit visibility
-crit fetch                                           # Fetch comments back from a shared crit-web review
-crit unpublish [file...]                             # Remove shared review
+crit unpublish [file...]                              # Remove shared review
+crit unpublish --share-url <url> [file...]            # Unpublish from a specific deployment
 ```
 
 - **Always relay the output** — copy the URL (and QR if used) into your response. Don't make the user dig through tool output.
 - **`--qr` is terminal-only** — skip in mobile apps, web chat UIs, or anywhere Unicode block characters won't render correctly.
 - **`--org <slug>`** shares under an organization. Visibility defaults to `organization` (members only). Override with `--visibility` (`organization`, `unlisted`, `public`).
-- Multiple share targets can be configured (v0.20.1+). Run `crit auth status` to list configured targets and the selected identity.
+- **`--share-url`** selects among configured `share_targets` (or overrides for one invocation). Required when multiple targets are configured and none is marked default. Empty `CRIT_SHARE_URL=` disables sharing for the process.
 - If a review file exists, comments for the shared files are included automatically.
-- **Unpublish uses the persisted delete token** in the review file — no extra args needed.
+- **Unpublish uses the persisted delete token** in the review file — no extra args needed unless targeting a non-default deployment with `--share-url`.

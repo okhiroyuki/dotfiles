@@ -55,6 +55,10 @@ run = "actionlint"
 description = "gitleaksでリポジトリ全体のシークレットをチェックする"
 run = "gitleaks git --redact --config tools/cli/llm-wiki/gitleaks.toml ."
 
+[tasks."lint:secrets-staged"]
+description = "gitleaksでstaged差分をチェックする（pre-commit 用。コミット前に入る差分を拾う）"
+run = "gitleaks git --pre-commit --staged --redact --config tools/cli/llm-wiki/gitleaks.toml ."
+
 [tasks.lint]
 description = "全lintを実行する"
 depends = ["lint:dprint", "lint:yaml", "lint:shell", "lint:actions", "lint:secrets"]

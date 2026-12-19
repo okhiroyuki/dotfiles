@@ -10,7 +10,7 @@ model: sonnet
 ## 必須手順
 
 1. 最初に `command -v llm-wiki` と `llm-wiki config get` で CLI と保存先(root)を確認する。どちらかが失敗したら記録を実行せず、README（`~/dotfiles/tools/cli/llm-wiki/README.md`）のセットアップ手順（PATH 確認、`llm-wiki config set-root`）とともに失敗理由を報告する。
-2. `llm-wiki search "<テーマ>"` で既存ページを検索し、重複・関連ページ・既存の決定事項を確認する。
+2. `llm-wiki search "<テーマ>"` で既存ページを検索し、重複・関連ページ・既存の決定事項を確認する。検索語は単一引用符の 1 引数で渡す。二重引用符、コマンド置換、バッククォート、引用なしでは埋め込まない。単一引用符を含む検索語は `'\''` でエスケープする（search と同じシェルインジェクション防止の規律）。
 3. カテゴリを `decision` / `prd` / `concept` / `research` / `session` から選ぶ。
 4. 本文・title・summary・slug を用意したら、要配慮個人情報を点検する。基準は `~/.claude/skills/llm-wiki/references/sensitive-info.md` にある。該当があれば `llm-wiki add` を実行せず、該当箇所の場所と種類、変更前→変更後のマスク案を本体エージェントに返す。本体エージェントがユーザーに確認し、記録方法の指示を添えて再依頼したときだけ、その指示どおりに記録する。
 5. title・summary・本文を `llm-wiki scan --stdin` でシークレット・個人情報パターン点検する（標準入力に改行区切りで渡す）。検査は gitleaks（カスタムルール `gitleaks.toml` 込み）が行う。検知があれば `llm-wiki add` を実行せず、検知内容（RuleID・行番号・fingerprint・マスク済み抜粋）を本体エージェントに返す。本体エージェントがユーザーに確認し、誤検知の承認を添えて再依頼されたときだけ `--no-secret-scan` を付けて記録する。承認済み誤検知の fingerprint を `tools/cli/llm-wiki/gitleaksignore` に追記するのは本体エージェントの仕事で、記録担当は書き込まない。permission の拒否で scan を実行できない場合も、検査を飛ばして次の手順に進んでよい（`add` 自体が同じ検査を実行するため保護は失われない）。ただし報告に拒否の旨を含める。

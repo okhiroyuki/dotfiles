@@ -7,6 +7,8 @@ pre-commit:
   commands:
     lint:
       run: mise run lint
+    secrets-staged:
+      run: mise run lint:secrets-staged
 
 pre-push:
   commands:

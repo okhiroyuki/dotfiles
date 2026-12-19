@@ -11,7 +11,7 @@ models_considered: []
 
 ## 決定
 
-llm-wiki 検索の第2ルートとして `qmd`(tobi/qmd 2.9.0)＋Qwen3-Embedding-0.6B(ローカルGGUF) を試験運用する。第一正本は現行の `llm-wiki search`(semble=bekko-static＋完全一致補完) のまま維持する。
+llm-wiki 検索の第2ルートとして `qmd`（現 `@tobilu/qmd` 2.9.0。決定時点の表記は `tobi/qmd`）＋Qwen3-Embedding-0.6B(ローカルGGUF) を試験運用する。第一正本は現行の `llm-wiki search`(semble=bekko-static＋完全一致補完) のまま維持する。
 
 - OpenCode: `host-private/config/opencode/plugins/qmd.ts` に `qmd_vsearch` / `qmd_search` カスタムツールを追加(semble.ts と同型)
 - Claude Code: `claude/rules/llm-wiki.md` に「semble で見つからないときは `qmd vsearch`」の第2ルート規律を追記

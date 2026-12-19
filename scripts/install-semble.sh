@@ -4,8 +4,9 @@ set -e
 
 # バージョンは dotfiles にピン留めし、renovate が pypi datasource で自動更新する。
 # CLI と MCP サーバーは同じ版を使う。pin を上げた反映はこのスクリプトの再実行
-# (MCP 登録の remove+add)まで自動で行われる。pin はこの1箇所が真実であり、
-# 他の箇所・テスト・eval:semble-model はここから読む。
+# (MCP 登録の remove+add)まで自動で行われる。pin はこの1箇所が真実であり、他の箇所・テスト・
+# eval:semble-model・semble-pin.zsh・renovate.json の matchStrings はここから読む。
+# この行の書式を変えるときは読み取り側すべてと renovate.json を一緒に直すこと。
 SEMBLE_PIN="0.9.2"
 
 if ! command -v uv >/dev/null 2>&1; then
