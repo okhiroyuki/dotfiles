@@ -89,7 +89,6 @@ When `crit` completes, read **stdout** and follow its instructions. Check **stde
 If the finish prompt says the review is approved / `"approved": true`, tell the user no changes were requested and stop.
 
 When a comment has `quote`, `anchor`, or `drifted`:
-
 - `quote`: the specific text the reviewer selected — focus your changes on the quoted text rather than the entire line range
 - `anchor`: use it to locate the current position of the content; line numbers may be stale after edits
 - `drifted: true`: original content was removed or heavily rewritten — line numbers are approximate at best
@@ -108,8 +107,9 @@ For each unresolved comment:
 4. Reply with what you did: `crit comment --reply-to <id> --author 'Codex' '<what you did>'` (reply bodies support markdown)
 5. **Do not pass `--resolve`.** Resolving is the reviewer's call. Only add `--resolve` if the user explicitly asks.
 
+
 <important if="you are revising in plan mode">
-  Re-emit the revised plan inside `<proposed_plan>...</proposed_plan>` so Crit can review the new version.
+Re-emit the revised plan inside `<proposed_plan>...</proposed_plan>` so Crit can review the new version.
 </important>
 ### When replying to multiple comments
 

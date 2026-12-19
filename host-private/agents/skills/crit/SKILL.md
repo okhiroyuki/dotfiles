@@ -22,7 +22,6 @@ crit --mr <iid|url>            # GitLab MR (range mode)
 crit --range <base>..<head>    # commit range (range mode)
 crit                           # no args → branch diff
 ```
-
 If no arguments, check conversation context:
 
 1. A plan file was written earlier in this conversation → `crit <plan-file>`
@@ -39,7 +38,7 @@ crit --public-url "https://<machine>.ts.net" --allow-unauthenticated-network --n
 - `--public-url` only changes the URL crit prints — it does **not** expose the server.
 - `--allow-unauthenticated-network` is required with `--public-url` (even on loopback) and with any non-loopback `--host`. Crit has no auth: anyone who can reach the URL can read the repo and post comments that may trigger agents. Confirm the user wants that blast radius.
 - **Do not bind `--host` to a Tailscale/LAN IP** — proxy with `tailscale serve` (or an SSH tunnel). Get `<port>` from crit's startup output, or fix it with `-p`. Relay the URL crit prints (the public one), not localhost.
-  </important>
+</important>
 
 ## Step 2: Launch crit and wait for review completion
 
@@ -67,7 +66,6 @@ While `crit` is still running, do not send user-facing progress updates. Treat t
 When `crit` completes, read **stdout** and follow its instructions. Check **stderr** for `approved: true` or `approved: false`.
 
 When a comment has `quote`, `anchor`, or `drifted`:
-
 - `quote`: the specific text the reviewer selected — focus your changes on the quoted text rather than the entire line range
 - `anchor`: use it to locate the current position of the content; line numbers may be stale after edits
 - `drifted: true`: original content was removed or heavily rewritten — line numbers are approximate at best
@@ -87,7 +85,7 @@ For each unresolved comment:
 Editing the plan file triggers Crit's live reload — the user sees changes in the browser immediately.
 
 <important if="you are revising in plan mode">
-  Re-emit the revised plan inside `<proposed_plan>...</proposed_plan>` so Crit can review the new version.
+Re-emit the revised plan inside `<proposed_plan>...</proposed_plan>` so Crit can review the new version.
 </important>
 
 ### When replying to multiple comments

@@ -9,7 +9,9 @@
   },
   "excludes": [
     "**/*-lock.json",
-    "**/*-lock.yaml"
+    "**/*-lock.yaml",
+    "host-private/config/opencode/commands/crit.md",
+    "host-private/agents/skills/crit*/**"
   ],
   "plugins": [
     "https://plugins.dprint.dev/json-0.28.3.wasm",
