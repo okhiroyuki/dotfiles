@@ -149,6 +149,8 @@ def parse_cassettes(html_body):
         )
         if not bid:
             continue
+        # 「もっと見る」ボタン類はスニペットから除去する
+        seg = re.sub(r'<span class="p-rvw-cassette__comment-more">.*?</span>', "", seg, flags=re.S)
         # 点数: c-rating-v2--val45 → 4.5。点数未設定の投稿は val クラスが無い
         score = None
         sm = search1(r"c-rating-v2--val(\d+)", seg)
@@ -248,15 +250,19 @@ def parse_detail(html_body, user_id, bid):
     mm = search1(r"c-rating-v2__time c-rating-v2__time--(lunch|dinner)", html_body)
     if mm:
         rec["meal"] = mm.group(1)
-    # サブ点数5項目（未入力は "-"）
+    # サブ点数5項目（未入力は "-"）。新旧2種のマークアップを同じパターンで拾う
     subs = {}
-    for lm, vm2 in re.findall(
-        r'([^\[\]|<]+?)<strong class="rvw-item__single-ratings-dtlscore-score">([^<]*)</strong>',
+    for m in re.finditer(
+        r'<strong class="rvw-item__(?:single-)?ratings-dtlscore-score">([^<]*)</strong>',
         html_body,
     ):
-        label = unesc(lm).strip("［| ］ ")
-        label = label.split("　")[-1].strip()
-        val = unesc(vm2)
+        prefix = strip_tags(html_body[max(0, m.start() - 60) : m.start()])
+        label = prefix.split("|")[-1]
+        # ウィンドウがタグの途中から始まる場合のタグ片（li> など）を除く
+        if ">" in label.split("［")[0]:
+            label = label.rsplit(">", 1)[-1]
+        label = label.replace("［", " ").strip()
+        val = unesc(m.group(1))
         if label:
             subs[label] = None if val in ("-", "") else float(val)
     rec["sub_scores"] = {k: subs.get(k) for k in SUB_SCORE_KEYS if k in subs}
@@ -277,6 +283,17 @@ def parse_detail(html_body, user_id, bid):
 def data_dir_of(args):
     d = Path(args.data_dir or os.environ.get("TABELOG_DATA_DIR") or DEFAULT_DATA_DIR)
     return d.expanduser()
+
+
+def merge_record(detail_rec, item):
+    """一覧カセットの値を優先しつつ、一覧に無い項目は詳細側を残す。
+    visit は「2026/12訪問」の形から「2026/12」に正規化する。"""
+    rec = dict(detail_rec)
+    for k, v in item.items():
+        if v not in (None, ""):
+            rec[k] = v
+    rec["visit"] = (rec.get("visit") or "").replace("訪問", "").strip()
+    return rec
 
 
 def cmd_fetch(args):
@@ -313,13 +330,7 @@ def cmd_fetch(args):
         if detail is None:
             detail = detail_path.read_text("utf-8")
         rec = parse_detail(detail, args.user_id, bid)
-        # 一覧の値を優先しつつ、一覧に無い項目は詳細側を残す
-        for k, v in item.items():
-            if v not in (None, ""):
-                rec[k] = v
-        # 一覧のvisitは「2026/12訪問」の形なので正規化する
-        rec["visit"] = (rec.get("visit") or "").replace("訪問", "").strip()
-        reviews.append(rec)
+        reviews.append(merge_record(rec, item))
         if detail is not None and i % 10 == 0:
             (raw / "reviews.json").write_text(
                 json.dumps(reviews, ensure_ascii=False, indent=1), "utf-8"
@@ -372,7 +383,7 @@ def csv_rows(reviews):
                 area,
                 "、".join(genres),
                 rec.get("score") if rec.get("score") is not None else "",
-                rec.get("meal") or "",
+                {"lunch": "昼", "dinner": "夜"}.get(rec.get("meal") or "", ""),
                 rec.get("budget") or "",
                 sub("料理・味"), sub("サービス"), sub("雰囲気"), sub("CP"), sub("酒・ドリンク"),
                 rec.get("comment") or "",
