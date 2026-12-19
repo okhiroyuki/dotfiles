@@ -1,0 +1,49 @@
+---
+date: 2026-12-06
+status: draft
+tags: []
+models_considered: []
+---
+
+# OpenCode本体のstandalone更新とautomationsの宣言管理
+
+---
+
+# OpenCode本体のstandalone更新とautomationsの宣言管理
+
+## 状況
+
+2026-12-06、「automations が消えてないか」という相談から調査した結果、本体が旧バージョン(v2.3.0、2026-11-15のstandaloneインストール)のまま常駐サービスが動いており、自動更新されたDesktop側のAutomationsビューが新機能のAPI(/api/experimental/automation)を叩いて404になっていた。AGENTS.mdは「本体はbrewで更新」と記載していたが実態はstandalone(~/.opencode/bin)で、記録・手順・実態が三方にずれていた。
+
+## 決定
+
+- 本体配布経路はstandaloneに統一する(brewにCLIを入れない。Desktopはbrew cask `opencode-desktop` のまま、アプリ内自動更新に任せる)
+- 本体更新は3手順セット: ① `opencode upgrade` ② `opencode service restart`(実行中セッションが中断されるためセッションを閉じた後に) ③ `~/.config/opencode` で `npm install`(@opencode/plugin を本体版に合わせる)
+- 版ずれ監視は毎日9:00のshell action automation(`scripts/check-opencode-drift.sh`)が担う。本体・サービス・runtime pluginの3版を突合し、ずれ/取得失敗時にmacOS通知+非ゼロ終了。更新・restartの自動実行はしない
+- automations定義は `host-private/config/opencode/automations.json` を単一ソースとし、`scripts/opencode-automations-sync.sh` で実体(DB)に反映する。dotfilesでの管理対象は「OpenCode 版ずれチェック」「Renovate PR 巡回」の2件(changedetection-stack 更新は当該リポジトリ管轄)
+
+## 根拠・仕様の覚え書き(2026-12-06時点)
+
+- automationsの実体はサーバーSQLiteのDB状態で、設定ファイルには存在しない。新マシン/DBリセットで消失する
+- prompt宛先は `to: {session}` か `to: {subagent}` のみ。subagent宛にも親セッションが必要("A prompt to a subagent needs a session to be its parent")。そこで同期スクリプトがタイトル `opencode-automations-parent` のセッションを自動確保して親にし、宣言ファイルからses_ IDを排除した
+- shell actionは作成時にセッションでの承認が必要で、HTTP経由の無人作成は不可(ForbiddenError)。新マシンではTUIを開いた状態で同期する
+- 突合は名前単位。定義変更時は既存automationを削除してから同期を再実行する
+- automationのendpoint(`GET/POST /api/experimental/automation`)はlocationスコープ。他プロジェクトのセッション宛作成は当該セッションのprojectからは失敗する(HTTP POST + sessionID指定なら可能)
+- Renovate巡回の宛先を既存セッションからsubagentに変えた理由: マシン固有のses_ ID依存を絶つため。毎回クリーンな文脈で走るのは好都合
+
+## 関係
+
+- runtime pluginのpin管理は [ADR-013](ADR-013-mise-npm-pin-renovate-manager.md) 。本体がbrew前提だった記述は今回standalone前提に修正した
+- 「常駐プロセスは更新後の再起動まで旧バージョンのまま」は普遍パターン。今回のように新クライアント×旧サービスの404として現れるので、/api/info のversionと本体 --version の突合が診断の起点になる
+- 追記(2026-12-15): automationの実行結果をスマホへ通知する経路を追加した(2つのshell actionスクリプトにntfy送信を追加、Renovate巡回のpromptにntfyツールでの要約送信を追加)。詳細は ntfyスマホ通知の仕組み（llm-wiki: wiki/Concepts/ntfy-phone-notification.md）
+
+## 追記(2026-12-19): 版ずれチェックを準自動修復へ方針変更
+
+この日の版ずれ(binary=2.5.1 / service=2.6.4 / plugin=2.5.1)への対処を機に、上の「更新・restartの自動実行はしない」を次のとおり改める。
+
+- 版ずれには2方向あり、対処の破壊性が違う
+  - サービスが先行(今回のケース) → 本体 upgrade + plugin 更新の非破壊2手順で揃う。service restart 不要
+  - 本体が先行(本体だけ手動更新した直後など) → service restart が要り、稼働中セッションを中断する。ここだけ自動化しない
+- そこで `scripts/check-opencode-drift.sh` を改修し、ずれ検知時に非破壊2手順を自動実行して再突合する。揃えばok(repaired)で終了、揃わなければ「service restart が必要」と通知して非ゼロ終了
+- 実装上の発見: ③の `npm install` は lockfile(pin)があるため plugin が上がらない。実際には `npm update @opencode/plugin`(caret範囲内の最新へ)が必要
+- 自動修復を導入した理由: 修復対象の大半が非破壊で済むこと、通知だけの運用だと毎回手動3手順が残ること。restart 自動化の安全判定(稼働セッションの有無)は未検証で、本次のリスクに見合わないため見送った
