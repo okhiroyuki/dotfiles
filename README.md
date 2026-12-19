@@ -33,7 +33,7 @@ env RCRC=$HOME/dotfiles/rcrc rcup -B private
 It then symlinks that `rcrc` to `~/.rcrc`, so later runs need only `rcup -B private`.
 
 Then install the pinned tools and run the first-time setup
-(git hooks, textlint, and semble — CLI plus MCP registration for Claude Code):
+(git hooks, textlint, and the semble CLI):
 
 ```zsh
 mise install
@@ -43,7 +43,8 @@ mise run setup
 Claude Code and OpenCode are not installed by the Brewfile. Install them and finish the setup:
 
 ```zsh
-bash scripts/setup-claude.sh   # Claude Code CLI, plugins, and the plugin-update launchd job
+bash scripts/setup-claude.sh   # Claude Code CLI and plugins
+mise run schedule:plugins      # register the daily plugin-update job (launchd)
 npm install -g @tobilu/qmd     # primary search engine for llm-wiki
 mise run install:scapple       # optional: global CLI used by the scapple skill
 mise run install:bpmn-open     # optional: global CLI used by the bpmn-open skill
