@@ -22,7 +22,8 @@ status: accepted
 ## 結果
 
 - フックの署名検査（`AI_SIGNATURES` と `signature_violations`）を削除した。フックは引き続き書式（プレフィックス・日本語・50文字以内）だけを検査する。
-- 作者名の変更は行っていない。実際にハーネスの署名が付くかは、次回のAIコミットで確認する。
+- 作者名の変更は行っていない。同日のAIコミットで確認した結果、Claude Code の署名（`Co-Authored-By: Claude …`）は付く一方、OpenCode は既定で署名を付けないことが分かった。
+- OpenCode のコミットでも帰属を残すため、`claude/rules/git.md` に「OpenCode がコミットするときは本文に `Co-Authored-By: OpenCode <noreply@opencode.ai>` を付ける」規則を追加した。
 
 ## 運用上の注意
 
