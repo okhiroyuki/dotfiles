@@ -12,7 +12,7 @@ node=24 に qmd が無く 26 系にしか無い場合）。このラッパは `~
 ## セットアップ
 
 ```bash
-npm install -g @tobilu/qmd@2.9.0   # 本体。版は動作確認済みのものに pin（更新は手動で版を上げて確認する）
+npm install -g @tobilu/qmd@2.9.0   # 本体。版は Renovate が更新する（README と llm-wiki README の pin が同じ PR で上がる）
 ```
 
 PATH への追加は不要。zshenv と `zsh/configs/post/mise.zsh`（precmd）がラッパを PATH の

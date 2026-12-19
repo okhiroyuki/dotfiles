@@ -19,7 +19,7 @@ OpenCode automation「dotfiles整合性点検」が explore サブエージェ�
 - 3周目・4周目の修正で以下は解消済み: tools/README の拡張節・CLI 表、ルート README の test 内訳、zshenv の未来形コメント、scapple/bpmn-open の cwd 記述、lint:text の不在 glob、AGENTS.md の準自動修復記述、bookmeter README の fetch 記述、semblem 関係の pin 抽出（eval:semble-model・semble-pin.zsh・テスト）、doc-review の root 読み取り、pnpm の source 順序、dangling リンク、record の命令不実行規定
 - 5周目の修正で以下も解消済み: crit の XDG 移行（`crit migrate-xdg`。`crit.config.json` はリポジトリから削除、doc-review の crit 状態参照は XDG 優先、crit.ts は share_targets 対応）、`~/.gitconfig.local` の用途文書化、`git config --global` の書き戻し先の注意（README・gitconfig・mise config）、cursor のみの検索語クォート規律を3ホストに反映、jq のハードコードを command -v 優先に変更、COPY_ALWAYS 更新後の rcup 実行（rcm.md に規程化）、bpmn-open の導入、node pin の相互参照コメント、ADR-006 に bpmn-open 追加の追記、tools/cli/qmd に README 新設
 - 受け入れて維持するもの（これ以上は直さない）: bookmeter・tabelog のデータディレクトリ既定値重複（環境変数が共通フックとして機能）、notify 関数・ntfy topic パス重複（AGENTS.md に修正箇所の目安）、AGENTS.md 内の shorthand 表記（host-private 基準の文書）、grove-search スキル内の作業ディレクトリ重複、`gitleaks dir` は手動確認運用（fingerprint がマシン固有のためゲート外）
-- 未決事項（判断が本人に残る保留）: pnpm 11.17.0 スタンドアロン残骸の削除（pnpm 管理領域のため手動確認が必要）、`@tobilu/qmd` の版 pin 方針（README に現行版の記載あり・Renovate 管理外）、rcrc の `AGENTS.md`・`config/opencode/tests` 休眠エントリ（防御として維持）、cursor への crit integration 非導入（cursor の review エージェントは crit を使わないため意図的と判断）
+- 未決事項（判断が本人に残る保留）: pnpm 11.17.0 スタンドアロン残骸の削除（pnpm 管理領域のため手動確認が必要）、rcrc の `AGENTS.md`・`config/opencode/tests` 休眠エントリ（防御として維持）、cursor への crit integration 非導入（cursor の review エージェントは crit を使わないため意図的と判断）
 
 ## 1. 文書と実装の乖離
 

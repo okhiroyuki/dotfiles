@@ -63,6 +63,8 @@ qmd update
 qmd embed
 ```
 
+版の更新は Renovate が行う（`okhiroyuki/renovate-config` の custom manager がこの README とルート README・`tools/cli/qmd/README.md` の pin を同じ PR で上げる）。新版への更新後は `qmd update && qmd embed` の再実行と、埋め込みの再構築を確認する。
+
 ## コマンド
 
 | コマンド                                                                                           | 役割                                                                                                                                |
