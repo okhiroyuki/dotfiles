@@ -173,3 +173,6 @@ tools/extensions/vscode/**/*.vsix
 
 # qmd が設定ファイル（config/qmd/index.yml）のリンク先の横に作るロック用の SQLite
 config/qmd/*.lock.sqlite*
+
+# ryuzee-agile-advisor の記事本文のローカルコピー（私的利用。コミット・再配布しない）
+claude/skills/ryuzee-agile-advisor/references/corpus/
