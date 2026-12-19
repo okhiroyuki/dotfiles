@@ -107,7 +107,9 @@ def get_root(required: bool = True) -> Path:
     root = load_config().get("root")
     if not root:
         if required:
-            eprint("エラー: 保存先(root)が未設定です。`llm-wiki config set-root <path>` で設定してください。")
+            eprint("エラー: 保存先(root)が未設定です。")
+            eprint("rcup 済みのマシンでは host-private/config/llm-wiki/config.toml を確認してください。")
+            eprint("未管理の環境では `llm-wiki config set-root <path>` で設定してください。")
             sys.exit(2)
         return None
     return Path(os.path.expanduser(root))
@@ -282,6 +284,12 @@ def cmd_config(args) -> int:
         path = os.path.abspath(os.path.expanduser(args.path))
         if not (Path(path) / "wiki").is_dir():
             eprint("警告: %s/wiki が存在しません。保存先として設定しますが構造を確認してください。" % path)
+        p = config_path()
+        if p.is_symlink() and not args.force:
+            eprint("エラー: 設定ファイル %s はシンボリックリンクです（実体: %s）。" % (p, os.readlink(p)))
+            eprint("rcup 管理下の設定を書き換えることになるため、実体のファイルを直接編集してください。")
+            eprint("このまま書き換える場合は --force を付けて再実行してください。")
+            return 2
         p = save_root(path)
         print("root を設定しました: %s" % path)
         print("設定ファイル: %s" % p)
@@ -289,7 +297,10 @@ def cmd_config(args) -> int:
         root = get_root(required=False)
         print(root if root else "(未設定)")
     elif args.action == "path":
-        print(config_path())
+        p = config_path()
+        print(p)
+        if p.is_symlink():
+            print("実体: %s" % os.readlink(p))
     return 0
 
 
@@ -763,6 +774,8 @@ def build_parser() -> argparse.ArgumentParser:
     pc = sub.add_parser("config", help="保存先(root)の設定・確認")
     pc.add_argument("action", choices=["set-root", "get", "path"])
     pc.add_argument("path", nargs="?", help="set-root のときの保存先パス")
+    pc.add_argument("--force", action="store_true",
+                    help="設定ファイルがシンボリックリンクでも強制上書きする")
     pc.set_defaults(func=cmd_config)
 
     ps = sub.add_parser("search", help="qmd（使えなければ semble）で意味検索する（任意のcwdから。既定の範囲は wiki/）")

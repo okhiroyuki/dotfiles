@@ -21,13 +21,16 @@ LLM-wiki の**配管 CLI**。保存先(root)を一度設定しておけば、任
 ## セットアップ
 
 `~/dotfiles/tools/cli/llm-wiki` は `zshenv` で PATH に追加済みなので、シェルを開き直せば
-`llm-wiki` コマンドがどこからでも使える。初回に保存先を設定する。
+`llm-wiki` コマンドがどこからでも使える。
 
-```sh
-llm-wiki config set-root ~/Documents/llm-wiki
-```
+保存先(root)は `host-private/config/llm-wiki/config.toml`（dotfiles リポジトリ内）で管理し、
+rcup が `~/.config/llm-wiki/config.toml`（XDG）にリンクする。CLI は XDG パスを読むため、
+rcup 済みのマシンで個別の設定作業は不要である。root を変えるときはリポジトリ内の
+`config.toml` を直接編集する。
 
-設定は `~/.config/llm-wiki/config.toml`（XDG）に保存され、リポジトリにはコミットされない。
+rcup を使わない環境では `llm-wiki config set-root <path>` で設定できる。
+設定ファイルがシンボリックリンクのときは、実体（リポジトリ内のファイル）を書き換える
+ことになるため確認なしでは書かない。書き換える場合は `--force` を付ける。
 
 ### qmd の設定
 
@@ -61,9 +64,9 @@ qmd embed
 
 | コマンド                                                                                           | 役割                                                                                                                                |
 | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `llm-wiki config set-root <path>`                                                                  | 保存先(root)を設定する                                                                                                              |
+| `llm-wiki config set-root <path>`                                                                  | 保存先(root)を設定する。設定ファイルがリンクのときは `--force` でしか書き換えない                                                   |
 | `llm-wiki config get`                                                                              | 現在の root を表示する                                                                                                              |
-| `llm-wiki config path`                                                                             | 設定ファイルのパスを表示する                                                                                                        |
+| `llm-wiki config path`                                                                             | 設定ファイルのパスを表示する（シンボリックリンクなら実体も表示する）                                                                |
 | `llm-wiki search [--scope wiki\|raw\|root] [--engine auto\|qmd\|semble] <query> [-- <semble引数>]` | 意味検索する。既定の範囲は `wiki/`。`--scope raw` で raw/、`--scope root` で全体。`--scope` と `--engine` は query より前に指定する |
 | `llm-wiki read <relpath>`                                                                          | root（または root/wiki）配下のページを表示する                                                                                      |
 | `llm-wiki list [--category <cat>]`                                                                 | カテゴリ別にページ（パスとタイトル）を一覧する                                                                                      |

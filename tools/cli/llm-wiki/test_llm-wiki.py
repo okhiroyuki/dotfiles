@@ -123,6 +123,32 @@ class LwikiTest(WikiFixture):
         self.assertNotIn("Traceback", r.stderr)
         self.assertIn("パス", r.stderr)
 
+    # ---- リンクされた設定ファイルは確認なしに書き換えない ----
+    def test_config_set_root_symlink_requires_force(self):
+        target = self.base / "real-config.toml"
+        target.write_text('root = "/tmp/old"\n', encoding="utf-8")
+        linked_xdg = self.base / "linked-xdg"
+        (linked_xdg / "llm-wiki").mkdir(parents=True)
+        (linked_xdg / "llm-wiki" / "config.toml").symlink_to(target)
+        env = dict(os.environ, XDG_CONFIG_HOME=str(linked_xdg))
+        run = lambda *args: subprocess.run(
+            [sys.executable, str(SCRIPT), *args],
+            capture_output=True, text=True, env=env)
+        r = run("config", "set-root", str(self.root))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("--force", r.stderr)
+        self.assertIn(str(target), r.stderr)
+        # 実体は書き換わっていない
+        self.assertEqual(target.read_text(encoding="utf-8"), 'root = "/tmp/old"\n')
+        # --force で書き換えると実体が更新される
+        r = run("config", "set-root", str(self.root), "--force")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(str(self.root), target.read_text(encoding="utf-8"))
+        # path サブコマンドは実体も表示する
+        r = run("config", "path")
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("実体: %s" % target, r.stdout)
+
     # ---- add: decision ----
     def test_add_decision_autonumber_and_frontmatter(self):
         r = self.run_cli(
