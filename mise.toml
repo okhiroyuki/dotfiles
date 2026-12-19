@@ -72,11 +72,6 @@ run = "pnpm install && pnpm add -g ."
 description = "llm-wiki CLIのテストを実行する"
 run = "python3 tools/cli/llm-wiki/test_llm-wiki.py"
 
-[tasks."test:github-html-viewer"]
-description = "github-html-viewer Chrome拡張のロジック部分のテストを実行する"
-dir = "tools/extensions/chrome/github-html-viewer"
-run = "node --test lib/*.test.js"
-
 [tasks."test:opencode-plugin"]
 description = "OpenCodeプラグイン（doc-review/spawn）のテストを実行する"
 dir = "host-private/config/opencode"
@@ -115,7 +110,6 @@ description = "全テストを実行する"
 depends = [
   "test:scapple",
   "test:llm-wiki",
-  "test:github-html-viewer",
   "test:opencode-plugin",
   "test:claude-hooks",
   "test:review-validator",
