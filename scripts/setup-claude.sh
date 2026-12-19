@@ -38,6 +38,13 @@ if command -v jq >/dev/null 2>&1 && [ -f "$settings_file" ]; then
   # 1 件の導入失敗で残りを中断しない。失敗を数えて最後に非ゼロで返す
   # （update-plugins.sh と同じ方式。set -e 配下のため install は明示的に処理する）
   failed=0
+  # プロセス置換内の jq 失敗は set -e で検知されないため、対象リストは先に計算して
+  # 検証する。jq 失敗（JSON 崩れ等）は明示的に終了し、空結果は警告する
+  plugin_list="$(jq -r '.enabledPlugins // {} | to_entries[] | select(.value == true) | .key' "$settings_file")" || {
+    echo "エラー: enabledPlugins の解決に失敗しました。settings.json の JSON 崩れを疑ってください" >&2
+    exit 1
+  }
+  [ -n "$plugin_list" ] || echo "警告: 有効なプラグインが1つもありません" >&2
   while IFS= read -r plugin_ref; do
     [ -n "$plugin_ref" ] || continue
     # 導入済み判定はエントリ行（`❯ <plugin>@<marketplace>` 行）の末尾アンカーで行う。
@@ -56,7 +63,7 @@ if command -v jq >/dev/null 2>&1 && [ -f "$settings_file" ]; then
       echo "プラグインの導入に失敗しました: $plugin_ref" >&2
       failed=$((failed + 1))
     fi
-  done < <(jq -r '.enabledPlugins // {} | to_entries[] | select(.value == true) | .key' "$settings_file")
+  done <<<"$plugin_list"
   [ "$failed" -eq 0 ] || exit "$failed"
 else
   echo "jq または $settings_file が見つからないため、プラグインの自動導入と更新をスキップしました。" >&2

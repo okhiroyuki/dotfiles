@@ -3,6 +3,7 @@
 # actionlint・yamllint・uv のみメジャー固定（メジャー内の最新パッチは取り込まれる）。
 # 新しいメジャーへ上げたいときはここを更新する。
 [tools]
+# node の pin は host-private/config/mise/config.toml（グローバル pin）と同じ値を保つこと。
 node = "26.15.1"
 pnpm = "12.29.0"
 python = "3.15.3"
@@ -12,6 +13,8 @@ shellcheck = "0.12.0"
 actionlint = "1"
 yamllint = "1"
 lefthook = "2.3.3"
+# シークレット検査(lint:secrets)。CI・ローカル・gitフックで同じバージョンを共有する
+gitleaks = "8.30.1"
 # yamllintはpipxバックエンドでインストールされるが、システムにpipxが無い環境では
 # mise管理下のuv(uvx)がpipxの代替実行手段として使われるため、依存として明示する。
 uv = "0"

@@ -1,9 +1,10 @@
 // crit plugin for opencode.
 //
 // 1. Injects crit's "Sharing" instructions into the model's system prompt only
-//    when the user has opted into sharing by setting `share_url` in their crit
-//    config. Without this gate, the sharing block is dead weight when sharing
-//    is disabled and can trip enterprise information-handling reviews.
+//    when the user has opted into sharing (non-empty `share_targets` — or legacy
+//    `share_url`) in their crit config. Without this gate, the sharing block is
+//    dead weight when sharing is disabled and can trip enterprise
+//    information-handling reviews.
 // 2. Toasts when the agent starts a blocking `crit` wait so Attention-style
 //    users notice a review is ready even while the tool call is still running.
 //
@@ -46,16 +47,23 @@ crit unpublish [file...]                              # Remove shared review
 - **Unpublish uses the persisted delete token** in the review file — no extra args needed.
 `
 
-type CritConfig = { share_url?: string }
+type CritConfig = {
+  share_url?: string
+  share_targets?: Array<{ name: string; url: string; default?: boolean; share_consented?: boolean }>
+}
 
 type TuiLike = { showToast?: (input: unknown) => Promise<unknown> | unknown }
 type LogLike = { log?: (input: unknown) => Promise<unknown> | unknown }
 
+// crit は share_url（legacy）から share_targets 形式へ移行済み。opt-in 条件は
+// 「非空の share_targets」（crit README）。legacy の share_url も念のためフォールバックとして読む
 async function loadShareURL(): Promise<string | null> {
   try {
     const res = await spawnText(["crit", "config"])
     if (res.code !== 0) return null
     const parsed = JSON.parse(res.stdout) as CritConfig
+    const url = parsed.share_targets?.find((t) => t.url && t.share_consented !== false)?.url
+    if (url) return url
     return parsed.share_url && parsed.share_url.length > 0 ? parsed.share_url : null
   } catch {
     return null

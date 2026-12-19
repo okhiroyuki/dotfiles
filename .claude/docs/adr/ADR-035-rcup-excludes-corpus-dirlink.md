@@ -28,6 +28,11 @@ rcm（rcup）を維持し、chezmoi への移行は保留する。実施した�
    （追記 2026-12-20: その後 `7bc9737` で `SYMLINK_DIRS="*references/corpus"` を導入し、corpus のディレクトリリンクは rcup 管理下になった。EXCLUDES の `*references/corpus*` も現行 rcrc には存在しない。初回の意図——リンク1本で済む構成——は変わっていない）
 3. ホーム側の `.pyc` リンク 5 件と `~/.qmd-blog-draft.md` を削除した
 4. `~/.crit.config.json` は crit が読む設定として残した
+   （追記 2026-12-20: この項目は撤回した。crit が実行時状態（`auth`・`share_consented` 等）を
+   このファイルに書くことが点検で判明し、public tracked + rcup リンク越しの書き戻し経路が
+   常に開いたままになるため。crit 提供の `crit migrate-xdg` で `~/.config/crit/`（管理外）へ移し、
+   リポジトリの `crit.config.json` は削除した。リンクを先に実ファイル化してから移行することで、
+   symlink が移動する事故も回避した）
 
 chezmoi / GNU stow / bare git repo との比較では、次の根拠で移行を見送った。
 

@@ -63,8 +63,18 @@ def _llm_wiki_root():
 # 5 レビュアーによる推敲対象の文書ではない。
 LLM_WIKI_ROOT = _llm_wiki_root()
 STATE_HOOK = Path(__file__).with_name("doc-review-state.py")
-# crit のデータ置き場（crit の -o の既定値）。テストでは環境変数で差し替える。
-DEFAULT_CRIT_DIR = "~/.crit"
+# crit のデータ置き場。crit migrate-xdg（2026-12-20 実行済み）で reviews 等は
+# ~/.local/state/crit に移ったため、XDG 側を先に解決し、legacy (~/.crit) にフォールバックする。
+# テストでは環境変数で差し替える。
+def _crit_dir():
+    xdg_state = os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state"
+    new = Path(xdg_state) / "crit"
+    if (new / "reviews").is_dir():
+        return str(new)
+    return "~/.crit"
+
+
+DEFAULT_CRIT_DIR = _crit_dir()
 
 
 def load_state_module():

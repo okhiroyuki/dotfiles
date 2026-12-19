@@ -20,7 +20,7 @@
 - `~/.config/<アプリ>` 側に node_modules などの追跡対象外ファイルが必要な場合(opencode など)は、
   `~/.config` 側を実ディレクトリにして、rcm に配下を個別シムリンクさせる
   - package.json・lock ファイル・node_modules はリポジトリにコミットしない
-    (Renovate が npm 依存の更新 PR を出すため。opencode 本体は brew で更新する)
+    (Renovate が npm 依存の更新 PR を出すため。opencode 本体は standalone(`opencode upgrade`)で更新する)
 
 ## opencode
 
@@ -69,6 +69,9 @@
   vendoring する（更新は一時dirで `crit install opencode` を実行し差分を反映、その後 dprint fmt）。
   CLIリファレンススキルは `agents/skills/crit-cli/`（`~/.agents/skills` に展開）。
   プラグインは install物の V1 版を使わず V2 版（plugins/crit.ts）を使う
+- 設定・状態は XDG 側（`~/.config/crit/config.json` と `~/.local/state/crit/`、2026-12-20 に
+  `crit migrate-xdg` で移行済み。dotfiles 管理外）。vendoring 更新のあとは `crit check` で
+  outdated がゼロであることを確認する（crit 自身が同版内の integration 変化も検出できる）
 - 本家 dig（dig@kuu-marketplace）は Claude Code ではプラグイン、OpenCode では上流 `dig/commands/dig.md` を
   `config/opencode/commands/dig.md` に vendoring する（AskUserQuestion は質問ツールに読み替え、TodoWrite は除去）。
   更新は一時dirで上流 dig.md を取得し差分を反映、その後 dprint fmt。基準ファイルは `scripts/upstream-drift/`
@@ -78,4 +81,4 @@
 
 ## 検証
 
-- 変更後は `mise run lint` を実行する(dprint / yamllint / shellcheck / actionlint)
+- 変更後は `mise run lint` を実行する(dprint / yamllint / shellcheck / actionlint / gitleaks)

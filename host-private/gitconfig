@@ -1,3 +1,6 @@
+# rcup -B private で ~/.gitconfig にリンクされる。`git config --global` は include 先
+# （~/.gitconfig.local）ではなくこのリンク元に書く仕様のため、実行後は git diff を確認する。
+# マシン別・コミットしたくない上書き（例: identity の差し替え）は ~/.gitconfig.local 側に置く。
 [merge]
   ff = only
 [commit]

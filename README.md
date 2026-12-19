@@ -22,7 +22,8 @@ git clone git@github.com:okhiroyuki/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 ```
 
-Then run the private setup:
+Then run the private setup (note: restore the private qmd collection template
+first — see below — so that `mise run setup` generates the qmd config with it):
 
 ```zsh
 brew bundle --file=host-private/Brewfile
@@ -45,7 +46,8 @@ Claude Code and OpenCode are not installed by the Brewfile. Install them and fin
 ```zsh
 bash scripts/setup-claude.sh   # Claude Code CLI and plugins
 mise run schedule:plugins      # register the daily plugin-update job (launchd)
-npm install -g @tobilu/qmd     # primary search engine for llm-wiki
+npm install -g @tobilu/qmd     # primary search engine for llm-wiki (version is not pinned)
+qmd update && qmd embed        # build the initial index (10+ min; see tools/cli/llm-wiki/README.md)
 mise run install:scapple       # optional: global CLI used by the scapple skill
 mise run install:bpmn-open     # optional: global CLI used by the bpmn-open skill
 ```
@@ -58,9 +60,12 @@ re-run `mise run setup` so that the semble MCP server gets registered.
 not committed) needs to be restored from a backup before `mise run setup` regenerates the
 qmd config; otherwise the bookmeter/tabelog collections stay missing (see ADR-038).
 
-Note that `karabiner.json`, `zed/settings.json`, and `claude/settings.json` are rewritten
-by their apps (UI toggles, permission approvals, installers). Check `git diff` after such
-operations and take the changes into the repo deliberately (see `host-private/AGENTS.md`).
+Note that `karabiner.json`, `zed/settings.json`, `claude/settings.json`, and `~/.gitconfig`
+are rewritten by their apps or by standard commands (`git config --global` writes the include
+_source_, not `~/.gitconfig.local`; `crit` may store runtime state — including `auth` — in
+`~/.crit.config.json`, which is linked to the tracked `crit.config.json`). Check `git diff`
+after such operations and take the changes into the repo deliberately (see
+`host-private/AGENTS.md`).
 
 ## Update
 
@@ -75,7 +80,8 @@ machine (for example, a semble version bump updates both the CLI and the
 registered MCP server).
 
 `host-private/` (the private machine's config) is only used when `rcup` is run
-with `-B private`; see `~/.claude/rules/rcm.md` for the rcm host-tag mechanism.
+with `-B private`; see [.claude/rules/rcm.md](.claude/rules/rcm.md) (repository-local,
+not distributed to `~/.claude`) for the rcm host-tag mechanism.
 
 ## Make your own customizations
 
@@ -91,12 +97,13 @@ mise install        # install the pinned tools (dprint, shellcheck, actionlint, 
 mise run setup      # enable the git hooks (pre-commit: lint, pre-push: test)
 
 mise run check      # everything CI runs (lint + test)
-mise run lint       # dprint / yamllint / shellcheck / actionlint
+mise run lint       # dprint / yamllint / shellcheck / actionlint / gitleaks
 mise run fmt        # apply dprint formatting
 mise run test       # 全テスト（scapple / bpmn-open / bookmeter / llm-wiki / OpenCodeプラグイン / Claudeフック / レビュー検証 / install-semble）
 ```
 
 CI (`.github/workflows/check.yml`) simply runs `mise run check`.
+Note: the pre-push hook runs the full test suite only when `tools/cli/*` changed.
 
 ## License
 

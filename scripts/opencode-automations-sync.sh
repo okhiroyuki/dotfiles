@@ -14,6 +14,8 @@ jq_bin="/opt/homebrew/bin/jq"
 definitions="${HOME}/dotfiles/host-private/config/opencode/automations.json"
 parent_title="opencode-automations-parent"
 
+# automations.json 内の automations 名は opencode DB の既存名と一致させる（sync は名前単位で突合）。
+# 変更後は一度 automation を削除してから sync を再実行する
 live=$("$opencode_bin" api get /api/experimental/automation 2>/dev/null) || {
     printf 'error: automations の取得に失敗(opencode service が起動しているか確認)\n'
     exit 1
