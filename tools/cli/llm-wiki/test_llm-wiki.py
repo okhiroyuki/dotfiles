@@ -82,6 +82,32 @@ class WikiFixture(unittest.TestCase):
 
 
 class LwikiTest(WikiFixture):
+    """add 等の基本動作を検証する。
+
+    add はシークレット検査で gitleaks を要求する（fail-closed）。CI 環境には
+    gitleaks が無いため、add を通すテストは偽の gitleaks を PATH に置く。
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.bindir = self.base / "bin"
+        self.bindir.mkdir()
+        fake = self.bindir / "gitleaks"
+        fake.write_text(FAKE_GITLEAKS, encoding="utf-8")
+        fake.chmod(0o755)
+
+    def run_cli(self, *args, stdin=None):
+        env = dict(os.environ, XDG_CONFIG_HOME=str(self.xdg))
+        if getattr(self, "bindir", None):
+            # setUp 後は偽 gitleaks を優先する（CI には本物が無い）
+            env["PATH"] = "%s%s%s" % (self.bindir, os.pathsep, os.environ.get("PATH", ""))
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), *args],
+            input=stdin,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
     # ---- config ----
     def test_config_roundtrip(self):
         got = self.run_cli("config", "get")
