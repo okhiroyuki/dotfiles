@@ -496,6 +496,8 @@ class QmdSearchTest(WikiFixture):
 
 FAKE_GITLEAKS = """#!/usr/bin/env python3
 import os, sys
+# 呼び出し引数を stderr に残す（--config が渡っているかの検証用。CLI は無視する）
+sys.stderr.write("ARGV=" + " ".join(sys.argv[1:]) + "\\n")
 sys.stdout.write(os.environ.get("FAKE_GITLEAKS_OUT", "[]"))
 sys.exit(int(os.environ.get("FAKE_GITLEAKS_EXIT", "0")))
 """
@@ -590,6 +592,14 @@ class SecretScanTest(WikiFixture):
         self.assertIn("gitleaks が見つかりません", r.stderr)
         self.assertFalse((self.root / "wiki" / "Concepts" / "notool.md").exists())
 
+    # ---- scan: カスタムルール（gitleaks.toml）を --config で渡す ----
+    # fake の stderr は CLI が異常終了のときだけ報告するため、異常終了経路で確認する
+    def test_scan_passes_custom_config(self):
+        r = self.cli("scan", "--stdin", stdin="ただの本文", exit_code=3)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("--config", r.stderr)
+        self.assertIn("gitleaks.toml", r.stderr)
+
 
 @unittest.skipUnless(shutil.which("gitleaks"), "gitleaks が無いためスキップ")
 class RealGitleaksTest(WikiFixture):
@@ -614,6 +624,46 @@ class RealGitleaksTest(WikiFixture):
         self.assertIn("slack-bot-token", r.stderr)
         # --redact 済みのため、値そのものは出力に現れない
         self.assertNotIn("abcdefghijklmnopqrst", r.stderr)
+
+    # ---- カスタムルール（gitleaks.toml）の結合テスト ----
+
+    def test_scan_detects_my_number(self):
+        r = self.run_cli("scan", "--stdin", stdin="番号は 123456789018 です。")
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertIn("japan-my-number", r.stderr)
+        # --redact 済みのため、番号そのものは出力に現れない
+        self.assertNotIn("123456789018", r.stderr)
+
+    def test_scan_detects_my_number_with_hyphen(self):
+        r = self.run_cli("scan", "--stdin", stdin="番号は 1234-5678-9018 です。")
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertIn("japan-my-number", r.stderr)
+
+    def test_scan_detects_medical_and_employee_id(self):
+        r = self.run_cli("scan", "--stdin",
+                         stdin="患者ID: A1234 の記録を社員番号 98765 が参照した。")
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertIn("japan-medical-id", r.stderr)
+        self.assertIn("japan-employee-id", r.stderr)
+
+    def test_scan_ignores_spec_description(self):
+        # ラベルだけ・値を伴わない仕様説明は検知しない（ルールの誤検知防止の回帰）
+        for line in ("患者IDは10桁の数字で構成する。",
+                     "社員番号の一覧は HR システムで管理する。",
+                     "患者番号と受付番号は別の体系である。"):
+            r = self.run_cli("scan", "--stdin", stdin=line)
+            self.assertEqual(r.returncode, 0, line + " / " + r.stderr)
+
+    def test_add_blocks_pii_and_skips_with_flag(self):
+        r = self.run_cli("add", "--category", "concept", "--title", "PII", "--slug", "pii",
+                         "--summary", "s", "--stdin", stdin="患者ID: A1234 を確認した。")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("ページは作成していません", r.stderr)
+        self.assertFalse((self.root / "wiki" / "Concepts" / "pii.md").exists())
+        r = self.run_cli("add", "--category", "concept", "--title", "Allowed", "--slug", "allowed",
+                         "--summary", "s", "--no-secret-scan", "--stdin", stdin="患者ID: A1234")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((self.root / "wiki" / "Concepts" / "allowed.md").exists())
 
 
 if __name__ == "__main__":

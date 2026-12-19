@@ -1,0 +1,39 @@
+# llm-wiki の scan / add が使う gitleaks 設定。
+# 既定のシークレットルールに加え、決定的な個人情報パターンのルールを足す。
+# 検知したら llm-wiki 側で書き込みを止め、ユーザー確認に戻す。
+#
+# 注意: gitleaks の正規表現は Go (RE2) のため先後読み・検査デジット検証は使えない。
+# マイナンバーのルールは「12桁の並び」を検知するだけで、検査デジットの一致は
+# 保証しない。クレジットカード番号の前半12桁なども取りこむ可能性があり、
+# 誤検知はユーザー確認（誤検知承認後の --no-secret-scan）で処理する。
+#
+# 氏名や「病歴と個人の結びつき」のような意味判断はこの設定では行わない
+# （LLM の点検の担当。claude/skills/llm-wiki/references/sensitive-info.md 参照）。
+# 電話番号・住所・生年月日の単体は要配慮個人情報に該当しないため対象外。
+
+title = "llm-wiki secret & PII rules"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "japan-my-number"
+description = "マイナンバー（個人番号）らしき12桁。検査デジットの検証はしない"
+regex = '''\b\d{4}[- ]?\d{4}[- ]?\d{4}\b'''
+tags = ["pii"]
+
+[[rules]]
+id = "japan-medical-id"
+description = "患者ID・カルテ番号などのラベル+番号。値（第2グループ）をマスクする"
+regex = '''(患者ID|患者番号|カルテ番号|受診番号|来院番号)[:：]?\s*([A-Za-z0-9][A-Za-z0-9-]{3,})'''
+secretGroup = 2
+keywords = ["患者", "カルテ", "受診", "来院"]
+tags = ["pii"]
+
+[[rules]]
+id = "japan-employee-id"
+description = "社員番号・職員番号などのラベル+番号。値（第2グループ）をマスクする"
+regex = '''(社員番号|従業員番号|職員番号)[:：]?\s*([A-Za-z0-9][A-Za-z0-9-]{3,})'''
+secretGroup = 2
+keywords = ["社員", "従業員", "職員"]
+tags = ["pii"]
