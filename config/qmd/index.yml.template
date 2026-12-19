@@ -8,6 +8,9 @@ collections:
     ignore:
       - wiki/_index.md
       - wiki/_log.md
+  ryuzee:
+    path: %%HOME%%/dotfiles/claude/skills/ryuzee-agile-advisor/references/corpus
+    pattern: "*.md"
 models:
   embed: hf:Qwen/Qwen3-Embedding-0.6B-GGUF/Qwen3-Embedding-0.6B-Q8_0.gguf
   generate: hf:tobil/qmd-query-expansion-1.7B-gguf/qmd-query-expansion-1.7B-q4_k_m.gguf
