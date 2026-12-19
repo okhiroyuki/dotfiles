@@ -70,11 +70,17 @@ def get_json(url, retries=3, retry_wait=10.0):
     raise RuntimeError(f"取得失敗: {url} ({last_err})")
 
 
-def fetch_all(kind, user_id, interval):
-    """kind: "books/read" | "reviews"。metadata.count を見てページングし全件返す。"""
+def fetch_all(kind, user_id, interval, known_ids=None, stop_pages=2):
+    """kind: "books/read" | "reviews"。metadata.count を見てページングし全件返す。
+
+    known_ids を渡すと差分取り込みになる: レコードがすべて既知のページが
+    stop_pages ページ続いた時点で取得を打ち切る（新着は一覧の先頭側に
+    集まる前提）。既知レコードの一部を含むページは取得を続ける。
+    """
     url_base = f"{API_BASE}/users/{user_id}/{kind}.json"
     resources = []
     offset = 0
+    known_run = 0
     while True:
         data = get_json(f"{url_base}?offset={offset}&limit={PAGE_SIZE}")
         meta = data.get("metadata", {})
@@ -84,7 +90,27 @@ def fetch_all(kind, user_id, interval):
         print(f"  {kind}: {offset}/{meta.get('count', '?')}", file=sys.stderr)
         if not page or offset >= meta.get("count", 0):
             return resources
+        if known_ids is not None:
+            if page and all(r.get("id") in known_ids for r in page):
+                known_run += 1
+                if known_run >= stop_pages:
+                    print(f"  {kind}: 既知レコードのみで {known_run} ページ続いたため打ち切り", file=sys.stderr)
+                    return resources
+            else:
+                known_run = 0
         time.sleep(interval)
+
+
+def merge_raw(fetched, old):
+    """差分取得の結果と既存 raw を統合する。取得済みレコードを優先し（編集反映）、
+    取得に含まれない古いレコードを残す。順序は created_at・id 降順で固定する。"""
+    seen = {r.get("id") for r in fetched}
+    merged = fetched + [r for r in old if r.get("id") not in seen]
+    return sorted(
+        merged,
+        key=lambda r: (fmt_date(r.get("created_at")) or "", r.get("id") or 0),
+        reverse=True,
+    )
 
 
 # ---- データ読み書き ----------------------------------------------------------
@@ -660,10 +686,21 @@ def print_table(data):
 
 def cmd_fetch(args):
     data_dir = data_dir_of(args)
-    old_books, old_reviews = load_raw(data_dir) if (data_dir / "raw").exists() else ([], [])
-    print(f"ユーザー {args.user} のデータを取得します（間隔 {args.interval} 秒）", file=sys.stderr)
-    books = fetch_all("books/read", args.user, args.interval)
-    reviews = fetch_all("reviews", args.user, args.interval)
+    have_raw = (data_dir / "raw").exists()
+    old_books, old_reviews = load_raw(data_dir) if have_raw else ([], [])
+    if args.full or not have_raw:
+        mode = "全件" if args.full else "初回"
+        print(f"ユーザー {args.user} のデータを{mode}取得します（間隔 {args.interval} 秒）", file=sys.stderr)
+        books = fetch_all("books/read", args.user, args.interval)
+        reviews = fetch_all("reviews", args.user, args.interval)
+    else:
+        print(f"ユーザー {args.user} のデータを差分取得します（間隔 {args.interval} 秒、--full で全件）", file=sys.stderr)
+        known_books = {r["id"] for r in old_books if r.get("id")}
+        known_reviews = {r["id"] for r in old_reviews if r.get("id")}
+        books = fetch_all("books/read", args.user, args.interval, known_ids=known_books)
+        reviews = fetch_all("reviews", args.user, args.interval, known_ids=known_reviews)
+        books = merge_raw(books, old_books)
+        reviews = merge_raw(reviews, old_reviews)
     save_raw(data_dir, books, reviews)
     print(
         f"完了: books {len(old_books)} → {len(books)} 件, "
@@ -726,7 +763,8 @@ def build_parser():
     p.add_argument("--data-dir", default=None, help=f"データディレクトリ（既定: {DEFAULT_DATA_DIR}）")
     sub = p.add_subparsers(dest="command", required=True)
 
-    f = sub.add_parser("fetch", help="全件取得して raw JSON を更新")
+    f = sub.add_parser("fetch", help="raw JSON を更新（既存rawがあるときは差分、--full で全件）")
+    f.add_argument("--full", action="store_true", help="既存 raw があっても全件取得する")
     f.add_argument("--interval", type=float, default=DEFAULT_INTERVAL, help="リクエスト間隔秒")
     f.set_defaults(func=cmd_fetch)
 

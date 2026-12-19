@@ -146,6 +146,67 @@ class FetchAllTest(unittest.TestCase):
             bm.get_json = orig
 
 
+class FetchDiffTest(unittest.TestCase):
+    """差分取り込み（known_ids による打ち切り）と merge_raw の検証。"""
+
+    def _run(self, pages, known_ids, stop_pages=2):
+        calls = []
+        orig = bm.get_json
+
+        def fake(url, retries=3, retry_wait=10.0):
+            calls.append(url)
+            return pages[len(calls) - 1]
+
+        bm.get_json = fake
+        try:
+            got = bm.fetch_all("reviews", 9828, interval=0,
+                               known_ids=known_ids, stop_pages=stop_pages)
+        finally:
+            bm.get_json = orig
+        return got, calls
+
+    def test_stops_after_known_pages(self):
+        # 既知レコードだけで2ページ続いたら打ち切り（新規1件+既知2ページ=3ページ取得）
+        pages = [
+            {"metadata": {"count": 9}, "resources": [{"id": 9}]},
+            {"metadata": {"count": 9}, "resources": [{"id": 1}, {"id": 2}]},
+            {"metadata": {"count": 9}, "resources": [{"id": 3}, {"id": 4}]},
+            {"metadata": {"count": 9}, "resources": [{"id": 5}, {"id": 6}]},
+        ]
+        got, calls = self._run(pages, {1, 2, 3, 4, 5, 6, 7, 8})
+        self.assertEqual(len(calls), 3)
+        self.assertEqual([r["id"] for r in got], [9, 1, 2, 3, 4])
+
+    def test_known_page_after_new_records_resets_run(self):
+        # 既知レコードを含むページでは打ち切りカウンタをリセットする
+        pages = [
+            {"metadata": {"count": 7}, "resources": [{"id": 9}]},
+            {"metadata": {"count": 7}, "resources": [{"id": 1}]},
+            {"metadata": {"count": 7}, "resources": [{"id": 2}, {"id": 10}]},  # 新規を含む
+            {"metadata": {"count": 7}, "resources": [{"id": 3}, {"id": 4}]},
+            {"metadata": {"count": 7}, "resources": [{"id": 5}, {"id": 6}]},
+        ]
+        got, calls = self._run(pages, {1, 2, 3, 4, 5, 6, 7, 8})
+        self.assertEqual(len(calls), 5)
+        self.assertEqual([r["id"] for r in got], [9, 1, 2, 10, 3, 4, 5, 6])
+
+    def test_merge_raw_keeps_old_beyond_stop(self):
+        fetched = [book_rec(id=9, created="2026/12/13")]
+        old = [book_rec(id=8, created="2026/12/01"),
+               book_rec(id=9, created="2026/12/13")]
+        merged = bm.merge_raw(fetched, old)
+        self.assertEqual([r["id"] for r in merged], [9, 8])
+        # 取得側を優先するため、同じ id の既存レコードは1件だけ
+        self.assertEqual(len([r for r in merged if r["id"] == 9]), 1)
+
+    def test_merge_raw_sorts_by_date_desc(self):
+        fetched = [book_rec(id=1, created="2026/12/13")]
+        old = [book_rec(id=2, created="2026/11/01"),
+               book_rec(id=3, created="2027/01/01")]
+        merged = bm.merge_raw(fetched, old)
+        self.assertEqual([r["id"] for r in merged], [3, 1, 2])
+
+
 class ExportTest(unittest.TestCase):
     def test_csv_row_join_by_review_id(self):
         books = [book_rec(id=7, book_id=100, title="タイトル", author="著者",
