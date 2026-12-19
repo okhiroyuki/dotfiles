@@ -158,6 +158,7 @@ class LwikiTest(WikiFixture):
         r = self.run_cli(
             "add", "--category", "decision", "--title", "Accepted One",
             "--slug", "acc", "--status", "accepted",
+            "--stdin", stdin="本文",
         )
         self.assertEqual(r.returncode, 0, r.stderr)
         adr = self.root / "wiki" / "Decisions" / "ADR-004-acc.md"
@@ -168,6 +169,7 @@ class LwikiTest(WikiFixture):
         r = self.run_cli(
             "add", "--category", "concept", "--title", "C", "--slug", "c",
             "--status", "accepted",
+            "--stdin", stdin="本文",
         )
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("無視", r.stderr)
@@ -178,7 +180,7 @@ class LwikiTest(WikiFixture):
         before_index, before_log = self.index_text(), self.log_text()
         r = self.run_cli(
             "add", "--category", "concept", "--title", "Preview", "--slug", "preview",
-            "--summary", "s", "--dry-run",
+            "--summary", "s", "--dry-run", "--stdin", stdin="本文サンプル",
         )
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("[dry-run]", r.stdout)
@@ -190,7 +192,7 @@ class LwikiTest(WikiFixture):
     def test_add_concept_blank_line_after_description(self):
         r = self.run_cli(
             "add", "--category", "concept", "--title", "RAG", "--slug", "rag",
-            "--summary", "検索拡張生成",
+            "--summary", "検索拡張生成", "--stdin", stdin="本文",
         )
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue((self.root / "wiki" / "Concepts" / "rag.md").exists())
@@ -200,7 +202,7 @@ class LwikiTest(WikiFixture):
     def test_add_session_dated_filename(self):
         r = self.run_cli(
             "add", "--category", "session", "--title", "Visit", "--slug", "visit-note",
-            "--summary", "要約",
+            "--summary", "要約", "--stdin", stdin="本文",
         )
         self.assertEqual(r.returncode, 0, r.stderr)
         files = list((self.root / "wiki" / "sessions").glob("*-visit-note.md"))
@@ -219,11 +221,32 @@ class LwikiTest(WikiFixture):
     # ---- add: 重複は上書きしない ----
     def test_add_duplicate_refused(self):
         args = ("add", "--category", "concept", "--title", "Dup", "--slug", "dup",
-                "--summary", "s")
-        self.assertEqual(self.run_cli(*args).returncode, 0)
-        dup = self.run_cli(*args)
+                "--summary", "s", "--stdin")
+        self.assertEqual(self.run_cli(*args, stdin="本文").returncode, 0)
+        dup = self.run_cli(*args, stdin="本文")
         self.assertEqual(dup.returncode, 2)
         self.assertIn("既に存在", dup.stderr)
+
+    # ---- add: 空本文はエラーにする（タイトルだけのページを作らない） ----
+    def test_add_empty_body_errors_cleanly(self):
+        # 本文ソースなし（--stdin も --body-file も無い）
+        r = self.run_cli(
+            "add", "--category", "concept", "--title", "NoSource", "--slug", "nosource",
+            "--summary", "s",
+        )
+        self.assertEqual(r.returncode, 2)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertIn("本文が空", r.stderr)
+        # 空の --stdin でも同じ
+        r2 = self.run_cli(
+            "add", "--category", "concept", "--title", "NoSource2", "--slug", "nosource2",
+            "--summary", "s", "--stdin", stdin="",
+        )
+        self.assertEqual(r2.returncode, 2)
+        self.assertIn("本文が空", r2.stderr)
+        # ページも index/log も更新しない
+        self.assertFalse((self.root / "wiki" / "Concepts" / "nosource.md").exists())
+        self.assertFalse((self.root / "wiki" / "Concepts" / "nosource2.md").exists())
 
     # ---- add: 存在しない --body-file はトレースバックせずエラー終了 ----
     def test_add_missing_body_file_errors_cleanly(self):
@@ -282,11 +305,11 @@ class LwikiTest(WikiFixture):
     # ---- list: カテゴリ別に一覧し、タイトルも表示する ----
     def test_list_groups_and_shows_titles(self):
         self.run_cli("add", "--category", "concept", "--title", "RAG", "--slug", "rag",
-                     "--summary", "s")
+                     "--summary", "s", "--stdin", stdin="本文")
         self.run_cli("add", "--category", "concept", "--title", "gRPC", "--slug", "grpc",
-                     "--summary", "s")
+                     "--summary", "s", "--stdin", stdin="本文")
         self.run_cli("add", "--category", "prd", "--title", "One Pager", "--slug", "one",
-                     "--summary", "s")
+                     "--summary", "s", "--stdin", stdin="本文")
         r = self.run_cli("list")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("## Concepts", r.stdout)
@@ -298,9 +321,9 @@ class LwikiTest(WikiFixture):
     # ---- list --category: 指定カテゴリのみ ----
     def test_list_filtered_by_category(self):
         self.run_cli("add", "--category", "concept", "--title", "RAG", "--slug", "rag",
-                     "--summary", "s")
+                     "--summary", "s", "--stdin", stdin="本文")
         self.run_cli("add", "--category", "prd", "--title", "One Pager", "--slug", "one",
-                     "--summary", "s")
+                     "--summary", "s", "--stdin", stdin="本文")
         r = self.run_cli("list", "--category", "concept")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("Concepts/rag.md", r.stdout)
@@ -608,7 +631,7 @@ class SecretScanTest(WikiFixture):
                      out=json.dumps(self.finding()), exit_code=1)
         self.assertEqual(r.returncode, 1)
         r = self.cli("add", "--category", "concept", "--title", "Allowed", "--slug", "allowed",
-                     "--summary", "s", "--no-secret-scan", stdin="本文",
+                     "--summary", "s", "--no-secret-scan", "--stdin", stdin="本文",
                      out=json.dumps(self.finding()), exit_code=1)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue((self.root / "wiki" / "Concepts" / "allowed.md").exists())

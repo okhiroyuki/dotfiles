@@ -651,6 +651,12 @@ def cmd_add(args) -> int:
 
     body = read_body(args)
 
+    # 空本文での作成を防ぐ。黙ってタイトルだけのページを作ると index/log も更新され、
+    # 後から気づきにくいため、ここで弾く（scan サブコマンドの空チェックと同じ思想）。
+    if not body.strip():
+        eprint("エラー: 本文が空です。--stdin か --body-file で本文を渡してください。ページは作成していません。")
+        return 2
+
     # シークレット・個人情報パターン検査（gitleaks + カスタムルール）。
     # title・summary・本文の、実際に書き込まれる内容全体が対象。
     # 検知したらファイルを作らず終了する（誤検知の承認後は --no-secret-scan で再実行）。
