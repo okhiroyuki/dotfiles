@@ -11,7 +11,8 @@ pre-commit:
 pre-push:
   commands:
     test:
-      # scapple 配下を変更した push だけテストを走らせる。
-      # 無関係な push（rules/skills 等）では skip され高速化する。取りこぼしは CI が担保する。
+      # scapple 配下を変更した push で全テストを事前に走らせる。
+      # 無関係な push（rules/skills 等）では skip され高速化する。対象の絞り込みは glob 側で行い、
+      # 実行内容は mise run test の全テストと同一である。
       glob: "tools/cli/scapple/**"
       run: mise run test

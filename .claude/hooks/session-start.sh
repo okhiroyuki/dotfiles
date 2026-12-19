@@ -39,5 +39,6 @@ fi
 
 # 後続ターンでも ~/.local/bin を PATH に残す。
 if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
+  # shellcheck disable=SC2016  # リテラルの export 行を env ファイルに書き込む意図
   echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$CLAUDE_ENV_FILE"
 fi

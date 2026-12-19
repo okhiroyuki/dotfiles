@@ -40,7 +40,7 @@ run = "yamllint --strict -c .yamllint ."
 
 [tasks."lint:shell"]
 description = "shellcheckでbashスクリプトをチェックする"
-run = "shellcheck scripts/*.sh claude/hooks/*.sh"
+run = "shellcheck scripts/*.sh claude/hooks/*.sh .claude/hooks/*.sh"
 
 [tasks."lint:actions"]
 description = "actionlintでGitHub Actionsをチェックする"
@@ -109,6 +109,7 @@ run = "python3 claude/review/doc/test_validate_output.py"
 description = "全テストを実行する"
 depends = [
   "test:scapple",
+  "test:bpmn-open",
   "test:llm-wiki",
   "test:opencode-plugin",
   "test:claude-hooks",
