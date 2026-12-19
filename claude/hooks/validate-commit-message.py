@@ -20,7 +20,6 @@ PREFIXES = [
 ]
 MAX_DESC = 50
 VAGUE = {"fix", "update", "更新", "修正", "wip", "変更", "対応"}
-AI_SIGNATURES = ["Co-Authored-By: Claude", "Generated with Claude Code", "🤖"]
 
 PREFIX_RE = re.compile(r"^([A-Za-z]+)(\([^)]*\))?:\s*(.*)$")
 
@@ -46,13 +45,9 @@ def messages_from(command: str) -> list[str]:
     return out
 
 
-def signature_violations(text: str) -> list[str]:
-    return [f"AI署名 `{sig}` を含めない" for sig in AI_SIGNATURES if sig in text]
-
-
 def violations(message: str) -> list[str]:
     subject = message.splitlines()[0].strip() if message.strip() else ""
-    errs = signature_violations(message)
+    errs = []
 
     if not subject:
         errs.append("説明が空")
@@ -91,10 +86,8 @@ def main() -> int:
     msgs = messages_from(command)
     if not msgs:
         return 0
-    # 1つ目の -m だけが subject。2つ目以降は本文なので署名だけを見る。
+    # 1つ目の -m だけが subject。本文の署名（Co-Authored-By 等）は残す方針なので見ない。
     errs = violations(msgs[0])
-    for body in msgs[1:]:
-        errs.extend(signature_violations(body))
     if not errs:
         return 0
 
