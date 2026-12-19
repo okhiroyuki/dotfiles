@@ -32,6 +32,21 @@ models_considered: []
 - (2026-12-06 追記) use-case-writer スキルの eval で汚染を再確認。baseline subagent が応答内に「このスキルの規律に従い」と明言し、スキルあり側と同一規律になった。プロンプトに「スキル機能を使わない・SKILL.md を読み込まない・スキルの作法を参照しない」を MUST で明記した baseline では汚染せず、差分（仮定で埋める vs 質問を先に返す）が検出できた。制約はスキル側 `evals.json` の `notes` に恒久化済み(`d4e122e`)。構造的な対処(skill 権限を deny した baseline 専用エージェント)は予備。効果の測定は n=1 の定性評価なので、合否には揺らぎが残る
 - eval ケースの判定は n=1 で揺らぐ(llm-wiki スキル eval のケース3を2回独立実行したら正本区別の合否が逆転)
 
+## 追記（2026-12-20）: claude/review を配布対象外にする
+
+review 機構の全ランタイム参照（rules/review.md、review agent 定義、eval スキルの validate-output.py 実行）は
+`~/dotfiles/claude/review/...` の直参照に統一されている。そのため `~/.claude/review` 配下に配布された
+約 26 本のリンクは未使用であり、方針（ホームには実行に必要なものだけ置く・開発用成果物を配布しない）の
+適用漏れになっていた。
+
+`EXCLUDES` に `claude/review` を追加して配布を止め、既存リンク（旧構造の dangling 25 件を含む）を
+手動撤去した。撤去対象は 2026-09 の code/doc 再編・rules のスキル統合・dig 廃止・task-coordinator 取り消しの
+残骸で、リポジトリ側の空ディレクトリ（`claude/skills/dig`、`tools/extensions`）も消した。
+実施はコミット 56b6e41。
+
+rcm の規程（`.claude/rules/rcm.md`）に、削除のたびに dangling リンクを確認して撤去するまでを
+セットの確認項目として追記した。EXCLUDES を足すだけでは既存リンクが消えない問題の再発防止である。
+
 ## 参照
 
 - [レビュー/evalの手順書統一](ADR-005-review-eval-procedure-orchestration.md)
