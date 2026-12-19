@@ -1,10 +1,10 @@
 # dotfiles 整合性点検の観点と指示
 
-OpenCode automation「dotfiles整合性点検」が explore サブエージェントに渡す点検指示。
+OpenCode automation「dotfiles整合性点検」が explore サブエージェントに渡す点検指示。各節を1つずつ、計10個の点検指示として、それぞれのサブエージェントに渡す。
 リポジトリは常に `/Users/okhiroyuki/dotfiles`。読み取り専用で、修正はしない。
-指摘には箇所・問題・根拠・影響・提案・重要度・確信度を付け、該当なしは「指摘なし」と述べる。
+指摘には箇所・問題・根拠・影響・提案・重要度・確信度を付け、該当なしは「指摘なし」と述べる。推測は事実と区別して記す。確認できていない点は、確認事項として分ける。
 
-## 共通の既知・対応済み（これを再指摘しない）
+## 共通の既知事項（これを再指摘しない）
 
 - llm-wiki の設定は `host-private/config/llm-wiki/config.toml` で管理し、rcup が `~/.config/llm-wiki/config.toml` にリンクする。`config set-root` は `--force` なしではリンクを書き換えない。qmd の `wiki` コレクションのパスは生成時に config.toml の root から置換（`%%WIKI_ROOT%%`）し、実行時の不一致警告も入っている
 - `claude/review` は EXCLUDES で配布対象外（ランタイムは `~/dotfiles/claude/review` 直参照）
