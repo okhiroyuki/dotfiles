@@ -176,3 +176,6 @@ config/qmd/*.lock.sqlite*
 
 # ryuzee-agile-advisor の記事本文のローカルコピー（私的利用。コミット・再配布しない）
 claude/skills/ryuzee-agile-advisor/references/corpus/
+
+# bookmeter-cooper の自分の読書記録・感想（私的利用。コミット・再配布しない）
+claude/skills/bookmeter-cooper/references/
