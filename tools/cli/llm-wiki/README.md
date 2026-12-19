@@ -15,8 +15,8 @@ LLM-wiki の**配管 CLI**。保存先(root)を一度設定しておけば、任
   qmd・semble の両方が PATH に無い場合、`search` は警告を出してスキップする
 - 明示的な再インデックスは不要。qmd は検索のたびに `qmd update` で変更を取り込み、
   新規・更新の文書があるときだけ `qmd embed` で埋め込みを作る。semble はファイル変更を自動検知する
-- シークレット検査には `gitleaks` を使う。PATH に無いときは `add` と `scan` が
-  エラーで終わる（fail-closed）
+- シークレット検査には `gitleaks` を使う。検査を省略しない場合、PATH に無いときは
+  `add` と `scan` がエラーで終わる（fail-closed）
 
 ## セットアップ
 
