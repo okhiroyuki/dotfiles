@@ -1,0 +1,517 @@
+#!/usr/bin/env python3
+"""tabelog — 食べログ(tabelog.com)の自分の投稿（口コミ）を取得・出力するCLI。
+
+食べログには一般向けの公式APIがない（2014年に提供終了）。ここでは
+スマホ版サイトの公開ページを使って、自分のレビュアーページの投稿を
+個人的なバックアップ・分析のために低頻度で取得する。
+
+  GET https://s.tabelog.com/smartphone/reviewer/{id}/reviewed_restaurants/list
+      投稿一覧（20件/ページ、カセットに店名・ジャンル・点数・予算・更新日）
+  GET https://s.tabelog.com/smartphone/reviewer/{id}/reviewed_restaurants/next?...&PG={n}
+      「さらに読み込む」のAJAX。JSONのhtmlにカセットが入る。
+      X-Requested-With: XMLHttpRequest とモバイルUAが必要。
+  GET https://tabelog.com/rvwr/{id}/rvwdtl/{bid}/
+      口コミ1件の詳細（全文・サブ点数・写真）。PC版は一覧ページングが
+      403で塞がれているが、詳細単体は匿名で取れる。
+
+注意:
+- 非公式な取得方法のため、マークアップ変更で壊れる。403が出たら間隔を広げる
+- 自分のIDの投稿取得に限定し、取得間隔はデフォルト1.0秒に抑える
+- 書き込み（投稿・更新）は扱わない
+
+サブコマンド:
+  fetch    全件取得して raw/ に保存（既存の詳細HTMLは再取得しない）
+  export   raw から CSV と MD を再生成
+  stats    件数・点数・ジャンルなどの統計を表示
+
+データの実体（raw JSON・CSV・MD）はデフォルトで
+~/Documents/Default Project/tabelog-export/ に置く。個人の投稿データを
+リポジトリに含めない。
+
+依存はPython標準ライブラリのみ。
+"""
+
+import argparse
+import csv
+import datetime
+import html as html_module
+import json
+import math
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+DEFAULT_USER_ID = "002547624"  # okhiroyuki
+DEFAULT_INTERVAL = 1.0
+SP_BASE = "https://s.tabelog.com"
+PC_BASE = "https://tabelog.com"
+MOBILE_UA = (
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) "
+    "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1"
+)
+DESKTOP_UA = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+DEFAULT_DATA_DIR = Path.home() / "Documents" / "Default Project" / "tabelog-export"
+
+SUB_SCORE_KEYS = ["料理・味", "サービス", "雰囲気", "CP", "酒・ドリンク"]
+
+
+# ---- HTTP --------------------------------------------------------------------
+
+
+def http_get(url, headers, retries=3, retry_wait=20.0):
+    """1リクエスト取得して(text)返す。403は食べログのブロックページの可能性が
+    高いので待って再試行する。4xxのうち404は再試行しない。"""
+    last_err = None
+    for attempt in range(1, retries + 1):
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=30) as res:
+                return res.read().decode("utf-8")
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                raise
+            last_err = e
+            if e.code == 403:
+                print(
+                    f"  403: ブロックページの可能性。間隔を広げて再試行します ({attempt}/{retries})",
+                    file=sys.stderr,
+                )
+        except (urllib.error.URLError, TimeoutError) as e:
+            last_err = e
+        if attempt < retries:
+            time.sleep(retry_wait)
+    raise RuntimeError(f"取得失敗: {url} ({last_err})")
+
+
+def sp_list_headers():
+    return {"User-Agent": MOBILE_UA}
+
+
+def sp_next_headers(referer):
+    return {
+        "User-Agent": MOBILE_UA,
+        "X-Requested-With": "XMLHttpRequest",
+        "Referer": referer,
+    }
+
+
+def pc_detail_headers():
+    return {"User-Agent": DESKTOP_UA}
+
+
+# ---- HTML処理ユーティリティ ---------------------------------------------------
+
+
+def unesc(s):
+    return html_module.unescape(s or "").strip()
+
+
+def strip_tags(s):
+    """タグを剥がし、<br>を改行に置き換え、実体参照を解決する。"""
+    s = re.sub(r"<br\s*/?>", "\n", s or "", flags=re.I)
+    s = re.sub(r"<[^>]+>", "", s)
+    return unesc(s).strip()
+
+
+def search1(pattern, text, flags=0):
+    m = re.search(pattern, text, flags)
+    return m
+
+
+def group(m, idx=1, default=None):
+    return m.group(idx).strip() if m else default
+
+
+# ---- 一覧（カセット）のパース -------------------------------------------------
+
+
+CASSETTE_SPLIT = re.compile(r'class="rvwrst-cassette__item[^"]*"\s+data-rst-id="(\d+)"')
+
+
+def parse_cassettes(html_body):
+    """一覧ページのカセット部分から投稿メタデータを抽出する。"""
+    items = []
+    matches = list(CASSETTE_SPLIT.finditer(html_body))
+    for i, m in enumerate(matches):
+        start = m.end()
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(html_body)
+        seg = html_body[start:end]
+        bid = group(
+            search1(r"/review/detail/(B\d+)/", seg),
+            1,
+        )
+        if not bid:
+            continue
+        # 点数: c-rating-v2--val45 → 4.5。点数未設定の投稿は val クラスが無い
+        score = None
+        sm = search1(r"c-rating-v2--val(\d+)", seg)
+        if sm and sm.group(1).isdigit():
+            score = int(sm.group(1)) / 10
+        meal = group(search1(r"c-rating-v2__time--(lunch|dinner)", seg), 1)
+        items.append(
+            {
+                "bid": bid,
+                "rst_id": m.group(1),
+                "store": unesc(group(search1(r'rvwrst-cassette__rst">\s*([^<]+?)\s*<', seg))),
+                "area_genre": unesc(
+                    group(search1(r'rvwrst-cassette__area-genre">\s*([^<]+?)\s*<', seg))
+                ),
+                "visit": unesc(group(search1(r'rvwrst-cassette__last-visited">\s*([^<]+?)\s*<', seg))),
+                "visit_count": None,
+                "score": score,
+                "meal": meal,
+                "budget": unesc(group(search1(r'p-rvw-cassette__score-used">\s*([^<]+?)\s*<', seg))),
+                "update": unesc(group(search1(r'rvwrst-cassette__update">\s*([\d/]+)', seg))),
+                "snippet": strip_tags(
+                    group(search1(r'p-rvw-cassette__comment-text">\s*(.*?)\s*</p>', seg, re.S), 1, "")
+                ),
+            }
+        )
+        cm = search1(r'rvwrst-cassette__data-num">(\d+)回目', seg)
+        if cm:
+            items[-1]["visit_count"] = int(cm.group(1))
+    return items
+
+
+PAGING = re.compile(
+    r'data-item-cnt="(\d+)"\s+data-item-perpage="(\d+)"\s+data-page-key="(\w+)"\s+data-url="([^"]+)"'
+)
+
+
+def parse_paging(html_body):
+    m = PAGING.search(html_body)
+    if not m:
+        return None
+    return {
+        "item_cnt": int(m.group(1)),
+        "per_page": int(m.group(2)),
+        "page_key": m.group(3),
+        "data_url": html_module.unescape(m.group(4)),
+    }
+
+
+def parse_next_json(text):
+    """さらに読み込むAJAXの応答JSONからカセットを抽出する。"""
+    data = json.loads(text)
+    html_frag = data.get("html") or ""
+    return parse_cassettes(html_frag)
+
+
+def fetch_index(user_id, interval):
+    """投稿一覧を全ページ取得してカセットのリストを返す。"""
+    list_url = f"{SP_BASE}/smartphone/reviewer/{user_id}/reviewed_restaurants/list"
+    body = http_get(list_url, sp_list_headers())
+    items = parse_cassettes(body)
+    paging = parse_paging(body)
+    if not paging:
+        return items, paging
+    total, per = paging["item_cnt"], paging["per_page"]
+    print(f"  一覧: {len(items)}/{total} 件", file=sys.stderr)
+    pages = math.ceil(total / per) if total else 1
+    for pg in range(2, pages + 1):
+        time.sleep(interval)
+        url = f"{SP_BASE}{paging['data_url']}&{paging['page_key']}={pg}"
+        text = http_get(url, sp_next_headers(list_url))
+        page_items = parse_next_json(text)
+        items.extend(page_items)
+        print(f"  一覧: {len(items)}/{total} 件 (PG={pg})", file=sys.stderr)
+    return items, paging
+
+
+# ---- 詳細ページ（PC版 rvwdtl）のパース ----------------------------------------
+
+
+def parse_detail(html_body, user_id, bid):
+    """PC版口コミ詳細ページから全文・サブ点数・写真を抽出する。"""
+    rec = {}
+    tm = search1(
+        r"<title>([^<]+?)さんが投稿した(.+?)（(.+?)）の口コミ詳細", html_body
+    )
+    if tm:
+        rec["store"] = unesc(tm.group(2))
+        rec["area"] = unesc(tm.group(3))
+    cm = search1(r'class="rvw-item__rvw-comment"[^>]*>\s*<p>(.*?)</p>', html_body, re.S)
+    rec["comment"] = strip_tags(cm.group(1)) if cm else ""
+    vm = search1(r'rvw-item__visited-date">([^<]+)', html_body)
+    if vm:
+        rec["visit"] = unesc(vm.group(1)).replace("訪問", "").strip()
+    sm = search1(r"c-rating-v2 rvw-item__single-ratings-total c-rating-v2--val(\d+)", html_body)
+    if sm and sm.group(1).isdigit():
+        rec["score"] = int(sm.group(1)) / 10
+    mm = search1(r"c-rating-v2__time c-rating-v2__time--(lunch|dinner)", html_body)
+    if mm:
+        rec["meal"] = mm.group(1)
+    # サブ点数5項目（未入力は "-"）
+    subs = {}
+    for lm, vm2 in re.findall(
+        r'([^\[\]|<]+?)<strong class="rvw-item__single-ratings-dtlscore-score">([^<]*)</strong>',
+        html_body,
+    ):
+        label = unesc(lm).strip("［| ］ ")
+        label = label.split("　")[-1].strip()
+        val = unesc(vm2)
+        if label:
+            subs[label] = None if val in ("-", "") else float(val)
+    rec["sub_scores"] = {k: subs.get(k) for k in SUB_SCORE_KEYS if k in subs}
+    photos = []
+    for pm in re.finditer(r'href="(https://tblg\.k-img\.com/restaurant/images/Rvw/[^"]+)"', html_body):
+        if pm.group(1) not in photos:
+            photos.append(pm.group(1))
+    rec["photos"] = photos
+    can = search1(r'rel="canonical" href="([^"]+)"', html_body)
+    rec["store_url"] = can.group(1) if can else None
+    rec["review_url"] = f"{PC_BASE}/rvwr/{user_id}/rvwdtl/{bid}/"
+    return rec
+
+
+# ---- fetch --------------------------------------------------------------------
+
+
+def data_dir_of(args):
+    d = Path(args.data_dir or os.environ.get("TABELOG_DATA_DIR") or DEFAULT_DATA_DIR)
+    return d.expanduser()
+
+
+def cmd_fetch(args):
+    data_dir = data_dir_of(args)
+    raw = data_dir / "raw"
+    (raw / "detail").mkdir(parents=True, exist_ok=True)
+    print(f"データディレクトリ: {data_dir}", file=sys.stderr)
+
+    index, paging = fetch_index(args.user_id, args.interval)
+    if paging:
+        (raw / "index.json").write_text(
+            json.dumps({"user_id": args.user_id, "paging": paging, "items": index},
+                       ensure_ascii=False, indent=1),
+            "utf-8",
+        )
+    print(f"  一覧計 {len(index)} 件", file=sys.stderr)
+
+    reviews = []
+    n_new = 0
+    for i, item in enumerate(index, 1):
+        bid = item["bid"]
+        detail_path = raw / "detail" / f"{bid}.html"
+        if detail_path.exists() and not args.force:
+            detail = None  # 既存HTMLから再パース
+        else:
+            if i > 1:
+                time.sleep(args.interval)
+            url = f"{PC_BASE}/rvwr/{args.user_id}/rvwdtl/{bid}/"
+            html_body = http_get(url, pc_detail_headers())
+            detail_path.write_text(html_body, "utf-8")
+            n_new += 1
+            detail = html_body
+            print(f"  詳細 {i}/{len(index)}: {bid} 取得", file=sys.stderr)
+        if detail is None:
+            detail = detail_path.read_text("utf-8")
+        rec = parse_detail(detail, args.user_id, bid)
+        # 一覧の値を優先しつつ、一覧に無い項目は詳細側を残す
+        for k, v in item.items():
+            if v not in (None, ""):
+                rec[k] = v
+        # 一覧のvisitは「2026/12訪問」の形なので正規化する
+        rec["visit"] = (rec.get("visit") or "").replace("訪問", "").strip()
+        reviews.append(rec)
+        if detail is not None and i % 10 == 0:
+            (raw / "reviews.json").write_text(
+                json.dumps(reviews, ensure_ascii=False, indent=1), "utf-8"
+            )
+    (raw / "reviews.json").write_text(
+        json.dumps(reviews, ensure_ascii=False, indent=1), "utf-8"
+    )
+    print(f"  完了: {len(reviews)} 件（新規取得 {n_new} 件）", file=sys.stderr)
+
+
+# ---- export -------------------------------------------------------------------
+
+CSV_HEADER = [
+    "更新日", "訪問月", "訪問回数", "店名", "エリア", "ジャンル",
+    "点数", "昼/夜", "予算",
+    "料理・味", "サービス", "雰囲気", "CP", "酒・ドリンク",
+    "口コミ", "店舗URL", "口コミURL", "写真URL",
+]
+
+
+def area_genre_split(s):
+    """新潟/中華料理、ラーメン、餃子 → (新潟, [中華料理, ラーメン, 餃子])"""
+    if not s:
+        return "", []
+    if "/" in s:
+        area, genres = s.split("/", 1)
+        return area.strip(), [g.strip() for g in genres.split("、") if g.strip()]
+    return s.strip(), []
+
+
+def sort_key(rec):
+    return (rec.get("visit") or "", rec.get("update") or "", rec.get("bid") or "")
+
+
+def csv_rows(reviews):
+    rows = []
+    for rec in sorted(reviews, key=sort_key, reverse=True):
+        area, _ = area_genre_split(rec.get("area_genre") or "")
+        _, genres = area_genre_split(rec.get("area_genre") or "")
+        subs = rec.get("sub_scores") or {}
+        def sub(k):
+            v = subs.get(k)
+            return "" if v is None else v
+        rows.append(
+            [
+                rec.get("update") or "",
+                rec.get("visit") or "",
+                rec.get("visit_count") if rec.get("visit_count") is not None else "",
+                rec.get("store") or "",
+                area,
+                "、".join(genres),
+                rec.get("score") if rec.get("score") is not None else "",
+                rec.get("meal") or "",
+                rec.get("budget") or "",
+                sub("料理・味"), sub("サービス"), sub("雰囲気"), sub("CP"), sub("酒・ドリンク"),
+                rec.get("comment") or "",
+                rec.get("store_url") or "",
+                rec.get("review_url") or "",
+                "\n".join(rec.get("photos") or []),
+            ]
+        )
+    return rows
+
+
+def export_csv(data_dir, reviews):
+    path = data_dir / "tabelog_reviews.csv"
+    with path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(CSV_HEADER)
+        w.writerows(csv_rows(reviews))
+    return path
+
+
+def export_md(data_dir, reviews):
+    path = data_dir / "tabelog_reviews.md"
+    lines = []
+    for rec in sorted(reviews, key=sort_key, reverse=True):
+        area, genres = area_genre_split(rec.get("area_genre") or "")
+        lines.append(f"## {rec.get('store') or ''}")
+        meta = []
+        if rec.get("visit"):
+            meta.append(rec["visit"] + "訪問")
+        if rec.get("score") is not None:
+            head = "昼" if rec.get("meal") == "lunch" else "夜"
+            meta.append(f"{head} {rec['score']}")
+        if area:
+            meta.append(area)
+        if genres:
+            meta.append("・".join(genres))
+        if rec.get("budget"):
+            meta.append(rec["budget"])
+        if meta:
+            lines.append("- " + "／".join(str(m) for m in meta))
+        if rec.get("store_url"):
+            lines.append(f"- {rec['store_url']}")
+        lines.append("")
+        lines.append(rec.get("comment") or "")
+        for ph in rec.get("photos") or []:
+            lines.append(f"![]({ph})")
+        lines.append("")
+    path.write_text("\n".join(lines) + "\n", "utf-8")
+    return path
+
+
+def load_reviews(data_dir):
+    path = data_dir / "raw" / "reviews.json"
+    if not path.exists():
+        raise SystemExit(f"{path} がありません。先に `tabelog fetch` を実行してください。")
+    return json.loads(path.read_text("utf-8"))
+
+
+def cmd_export(args):
+    data_dir = data_dir_of(args)
+    reviews = load_reviews(data_dir)
+    p1 = export_csv(data_dir, reviews)
+    p2 = export_md(data_dir, reviews)
+    print(f"{p1}", file=sys.stderr)
+    print(f"{p2}", file=sys.stderr)
+
+
+# ---- stats --------------------------------------------------------------------
+
+
+def stats_data(reviews):
+    scored = [r["score"] for r in reviews if r.get("score") is not None]
+    years = {}
+    genres = {}
+    budgets = {}
+    for rec in reviews:
+        visit = rec.get("visit") or ""
+        year = visit[:4] if len(visit) >= 4 else "不明"
+        years.setdefault(year, []).append(rec)
+        _, gs = area_genre_split(rec.get("area_genre") or "")
+        for g in gs:
+            genres[g] = genres.get(g, 0) + 1
+        if rec.get("budget"):
+            budgets[rec["budget"]] = budgets.get(rec["budget"], 0) + 1
+    year_stats = {
+        y: {"count": len(lst), "avg_score": round(sum(r["score"] for r in lst if r.get("score")) /
+                                                   max(1, len([r for r in lst if r.get("score")])), 2)}
+        for y, lst in sorted(years.items(), reverse=True)
+    }
+    return {
+        "count": len(reviews),
+        "scored_count": len(scored),
+        "avg_score": round(sum(scored) / len(scored), 2) if scored else None,
+        "years": year_stats,
+        "top_genres": sorted(genres.items(), key=lambda kv: -kv[1])[:10],
+        "budgets": sorted(budgets.items(), key=lambda kv: -kv[1])[:10],
+    }
+
+
+def cmd_stats(args):
+    reviews = load_reviews(data_dir_of(args))
+    data = stats_data(reviews)
+    if args.format == "json":
+        print(json.dumps(data, ensure_ascii=False, indent=1))
+        return
+    print(f"投稿数: {data['count']}（点数つき {data['scored_count']} 件）")
+    print(f"平均点: {data['avg_score']}")
+    print("年別（訪問月ベース）:")
+    for y, s in data["years"].items():
+        print(f"  {y}: {s['count']} 件／平均 {s['avg_score']}")
+    print(f"ジャンル Top10: {', '.join(f'{g}({n})' for g, n in data['top_genres'])}")
+    if data["budgets"]:
+        print(f"予算帯 Top10: {', '.join(f'{b}({n})' for b, n in data['budgets'])}")
+
+
+# ---- main ---------------------------------------------------------------------
+
+
+def main():
+    ap = argparse.ArgumentParser(description="食べログの自分の投稿を取得・出力するCLI")
+    ap.add_argument("--user-id", default=DEFAULT_USER_ID, help=f"レビュアーID（既定: {DEFAULT_USER_ID}）")
+    ap.add_argument("--data-dir", default=None, help="データディレクトリ（既定: ~/Documents/Default Project/tabelog-export）")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("fetch", help="全件取得して raw/ に保存")
+    p.add_argument("--interval", type=float, default=DEFAULT_INTERVAL, help="リクエスト間隔秒（既定 1.0）")
+    p.add_argument("--force", action="store_true", help="既存の詳細HTMLも再取得")
+    p.set_defaults(func=cmd_fetch)
+
+    p = sub.add_parser("export", help="raw から CSV と MD を再生成")
+    p.set_defaults(func=cmd_export)
+
+    p = sub.add_parser("stats", help="件数・点数・ジャンルなどの統計")
+    p.add_argument("--format", choices=["text", "json"], default="text")
+    p.set_defaults(func=cmd_stats)
+
+    args = ap.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

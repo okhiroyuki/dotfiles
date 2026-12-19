@@ -48,6 +48,14 @@ if [ -d "$HOME/dotfiles/tools/cli/bookmeter" ]; then
   esac
 fi
 
+# tabelog — 食べログ投稿取得CLI（tools/cli/tabelog）
+if [ -d "$HOME/dotfiles/tools/cli/tabelog" ]; then
+  case ":$PATH:" in
+    *":$HOME/dotfiles/tools/cli/tabelog:"*) ;;
+    *) export PATH="$HOME/dotfiles/tools/cli/tabelog:$PATH" ;;
+  esac
+fi
+
 [[ -f ~/.zsh/configs/mise-shims.zsh ]] && source ~/.zsh/configs/mise-shims.zsh
 [[ -f ~/.zsh/configs/pnpm.zsh ]] && source ~/.zsh/configs/pnpm.zsh
 
