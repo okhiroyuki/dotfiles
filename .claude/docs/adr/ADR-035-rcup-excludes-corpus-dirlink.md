@@ -45,3 +45,23 @@ chezmoi / GNU stow / bare git repo との比較では、次の根拠で移行を
 - 開発用の生成物やデータを dotfiles リポジトリのルートに追加したら、EXCLUDES の見直しが必要である（rcrc EXCLUDES の既存の学び（llm-wiki: wiki/Sessions/2026-11-13-rcrc-excludes-node-modules.md） と同じパターン）
 - corpus を持つスキルを新しく追加するときは、rcup で個別配布せず、dotfiles 側に実ディレクトリを置いてホームにディレクトリリンクを 1 本張る構成にする
 - dotfiles 側の `__pycache__/` 実体は Git 未管理である。`.gitignore` への追加は今後の候補として残す
+
+## 追記（2026-12-19・rcrc設定の全見直し）
+
+同日の再見直しで、EXCLUDES のマッチ挙動を /tmp にミニ dotfiles リポジトリを作って `lsrc`（rcm 1.3.6）で実測した。その結果、本文の「`EXCLUDES` の `.*` が効くのはドットファイルディレクトリ直下の隠しファイルだけ」という記述は不正確だった。正しくは、ドット始まりのエントリは EXCLUDES とは無関係にどの深さでも走査対象にならないため、`.*` 自体に効果がない。
+
+実測で確定したその他の挙動は次のとおりである。詳細は llm-wiki: wiki/Concepts/rcm-excludes-semantics.md にまとめた。
+
+- パターンの `*` は `/` を越えて再帰マッチする。一方、前後のない裸のパターン（`node_modules`）は各 dotfiles ディレクトリ直下にしかマッチしない
+- ディレクトリ名にマッチしたディレクトリは配下ごと除外される
+
+この見直しで決定した変更は次のとおりである。
+
+1. `EXCLUDES` から `.*` と `qmd-blog-draft.md` を削除した。前者は効果がなく、後者のファイルはすでに存在しない
+2. `node_modules` を `*node_modules*` に変更した。プラグイン開発時に生成され得る `host-private/config/opencode/node_modules`（.gitignore が想定）を、`tools/*` の外でも防ぐためである
+3. テストファイルを配布対象外にした（`test_*`、`*/test_*`、`config/opencode/tests`）。理由は [ADR-017](ADR-017-skill-evals-not-deployed-via-rcup.md) の evals 非配布と同じ、開発用成果物をホームに配らない方針の統一である
+4. `Library` は削除しなかった。HOME を誤って本リポジトリに向けたときの生成物に備える防御であり、.gitignore の `/Library/` と対になっているためである
+5. 空だった `host-private/mise/config.toml` を廃止した。このファイルは `~/.mise/config.toml` に配布され、mise は読んでいたが内容が空のため効果がなかった。代わりに、rcm 管理外の実ファイルだった `~/.config/mise/config.toml`（node 24.22.2 の pin）を `host-private/config/mise/config.toml` に移して管理下に置いた
+6. 検証で確定した EXCLUDES の挙動は `.claude/rules/rcm.md` に記載した
+
+適用後の `lsrc -B private` の差分は意図どおり、テスト 7 件と `~/.mise/config.toml` が減り `~/.config/mise/config.toml` が増えた 9 件だけであった。既存のホーム側リンクは rcup が消さないため、テスト 7 件と `~/.mise` 以下、`~/.config/opencode/tests` は手動で撤去した。`mise config ls` で `~/.config/mise/config.toml` が読まれていることを確認した。
