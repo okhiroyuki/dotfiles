@@ -1,0 +1,9 @@
+# llm-wiki の scan / add が gitleaks に渡す ignore ファイル（dotfiles 管理対象）。
+# 誤検知をユーザーが承認した検知の fingerprint を 1 行ずつ追加する。
+# fingerprint の形式は「:<ruleID>:<行番号>」（stdin スキャンではファイル名が空になる）。
+# 行番号は title・summary・本文を連結した検査テキスト内の行なので、内容の更新で
+# 行がずれると fingerprint が一致しなくなる。その場合は改めて検知され、
+# 確認フローに戻る（消したままにしない。承認の再確認の機会とする）。
+#
+# パターン自体の誤検知（特定の語を常に検知してほしくない）は、このファイルではなく
+# gitleaks.toml の [[allowlists]] で扱う。

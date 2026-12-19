@@ -213,6 +213,8 @@ GITLEAKS_TIMEOUT = 60
 # カスタムルール（個人情報パターン等）はスクリプトと同じ場所の gitleaks.toml。
 # ルールはコードではなく設定データとして管理する（linter の設定と同じ扱い）。
 GITLEAKS_CONFIG = Path(__file__).resolve().parent / "gitleaks.toml"
+# 誤検知をユーザーが承認した検知の fingerprint を dotfiles 管理で蓄える。
+GITLEAKS_IGNORE = Path(__file__).resolve().parent / "gitleaksignore"
 
 
 class SecretScanUnavailable(Exception):
@@ -234,6 +236,8 @@ def run_secret_scan(text: str) -> list:
            "--report-format", "json", "--report-path", "-"]
     if GITLEAKS_CONFIG.is_file():
         cmd += ["--config", str(GITLEAKS_CONFIG)]
+    if GITLEAKS_IGNORE.is_file():
+        cmd += ["-i", str(GITLEAKS_IGNORE)]
     try:
         proc = subprocess.run(
             cmd,

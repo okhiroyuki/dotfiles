@@ -600,6 +600,13 @@ class SecretScanTest(WikiFixture):
         self.assertIn("--config", r.stderr)
         self.assertIn("gitleaks.toml", r.stderr)
 
+    # ---- scan: dotfiles 管理の gitleaksignore を -i で渡す ----
+    def test_scan_passes_ignore_file(self):
+        r = self.cli("scan", "--stdin", stdin="ただの本文", exit_code=3)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("-i", r.stderr)
+        self.assertIn("gitleaksignore", r.stderr)
+
 
 @unittest.skipUnless(shutil.which("gitleaks"), "gitleaks が無いためスキップ")
 class RealGitleaksTest(WikiFixture):
