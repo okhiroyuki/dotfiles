@@ -49,6 +49,19 @@ private な collection 定義を、public テンプレートから別の未コ�
   残る。bookmeter・tabelog の SKILL.md は当初から public にコミットしてあるため、
   履歴の書き換えはしないことで合意した。
 
+## 追記（2026-12-20）: wiki コレクションのパスを llm-wiki の設定から取る
+
+wiki のパスの記述が llm-wiki の設定（`host-private/config/llm-wiki/config.toml` の root）と
+テンプレートの 2 箇所に分かれ、root を変えたときに片方だけ残る状態になっていた。
+テンプレートの wiki collection の path を `%%HOME%%/Documents/llm-wiki` から `%%WIKI_ROOT%%`
+に変え、`scripts/gen-qmd-config.sh` が config.toml の root を読んで置換するようにした。
+root を変えたときは `mise run gen:qmd-config` の再実行で collection を合わせる。
+設定が無いマシンでは既定の `~/Documents/llm-wiki` を使い、警告を出す。
+
+あわせて `llm-wiki search` は、qmd の wiki コレクションのパスが root と一致しないときに
+警告を出す。不一致のまま検索結果が黙って空になるのを防ぐためである。
+実装は dotfiles コミット 43bbb26。
+
 ## 関連
 
 - [ADR-027: qmdのindex.ymlはマシン差分をコミットせずテンプレートから生成する](ADR-027-qmd-index-yml-template-generation.md) — 分離元のテンプレート生成方式
