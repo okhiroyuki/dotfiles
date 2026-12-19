@@ -1,0 +1,23 @@
+# リポジトリ全体のシークレット検査(gitleaks git)の誤検知の承認。
+# すべてテスト用の合成値(llm-wiki・bookmeter・scapple のテストフィクスチャと eval ケースに入れた
+# ダミーのマイナンバー・社員番号・患者ID・Slackトークン)であり、実シークレットは含まない。
+# fingerprint は file:rule:line 形式。行番号が含まれるため本文更新で行がずれると検知が
+# 再表示される(llm-wiki の gitleaksignore と同じ運用。消したままにしない)。
+claude/skills/llm-wiki/evals/evals.json:japan-medical-id:42
+claude/skills/llm-wiki/evals/evals.json:japan-employee-id:94
+claude/skills/llm-wiki/evals/evals.json:japan-employee-id:99
+claude/skills/scapple/evals/files/sample.scap:japan-my-number:2
+host-private/claude/skills/bookmeter-cooper/test_build_corpus.py:japan-my-number:97
+host-private/claude/skills/bookmeter-cooper/test_build_corpus.py:japan-my-number:103
+tools/cli/llm-wiki/test_llm-wiki.py:japan-my-number:598
+tools/cli/llm-wiki/test_llm-wiki.py:slack-bot-token:598
+tools/cli/llm-wiki/test_llm-wiki.py:japan-my-number:631
+tools/cli/llm-wiki/test_llm-wiki.py:japan-my-number:635
+tools/cli/llm-wiki/test_llm-wiki.py:japan-my-number:638
+tools/cli/llm-wiki/test_llm-wiki.py:japan-employee-id:644
+tools/cli/llm-wiki/test_llm-wiki.py:japan-medical-id:644
+tools/cli/llm-wiki/test_llm-wiki.py:japan-medical-id:659
+tools/cli/llm-wiki/test_llm-wiki.py:japan-medical-id:664
+tools/scapple/src/parser.test.ts:japan-my-number:7
+tools/scapple/src/builder.test.ts:japan-my-number:7
+tools/scapple/src/roundtrip.test.ts:japan-my-number:88

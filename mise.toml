@@ -46,9 +46,13 @@ run = "shellcheck scripts/*.sh claude/hooks/*.sh .claude/hooks/*.sh"
 description = "actionlintでGitHub Actionsをチェックする"
 run = "actionlint"
 
+[tasks."lint:secrets"]
+description = "gitleaksでリポジトリ全体のシークレットをチェックする"
+run = "gitleaks git --redact --config tools/cli/llm-wiki/gitleaks.toml ."
+
 [tasks.lint]
 description = "全lintを実行する"
-depends = ["lint:dprint", "lint:yaml", "lint:shell", "lint:actions"]
+depends = ["lint:dprint", "lint:yaml", "lint:shell", "lint:actions", "lint:secrets"]
 
 [tasks."test:scapple"]
 description = "scappleのテストと型検査を実行する"
