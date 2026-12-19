@@ -40,6 +40,19 @@ mise install
 mise run setup
 ```
 
+Claude Code and OpenCode are not installed by the Brewfile. Install them and finish the setup:
+
+```zsh
+bash scripts/setup-claude.sh   # Claude Code CLI, plugins, and the plugin-update launchd job
+npm install -g @tobilu/qmd     # primary search engine for llm-wiki
+mise run install:scapple       # optional: global CLI used by the scapple skill
+mise run install:bpmn-open     # optional: global CLI used by the bpmn-open skill
+```
+
+OpenCode is installed standalone (not via brew); the first-time steps are described in
+[host-private/AGENTS.md](host-private/AGENTS.md). When Claude Code becomes available,
+re-run `mise run setup` so that the semble MCP server gets registered.
+
 ## Update
 
 ```zsh
@@ -70,7 +83,7 @@ mise run setup      # enable the git hooks (pre-commit: lint, pre-push: test)
 mise run check      # everything CI runs (lint + test)
 mise run lint       # dprint / yamllint / shellcheck / actionlint
 mise run fmt        # apply dprint formatting
-mise run test       # 全テスト（scapple / llm-wiki / Chrome拡張 / OpenCodeプラグイン / Claudeフック）
+mise run test       # 全テスト（scapple / bpmn-open / llm-wiki / OpenCodeプラグイン / Claudeフック / レビュー検証 / install-semble）
 ```
 
 CI (`.github/workflows/check.yml`) simply runs `mise run check`.

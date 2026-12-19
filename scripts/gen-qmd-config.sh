@@ -49,6 +49,9 @@ if [[ -f "$private_template" ]]; then
             { print }
         ' <(sed "s|%%HOME%%|$HOME|g" "$private_template") - > "$out"
 else
+    # private collection の無い生成物は、対応するスキルの qmd 検索が静かに効かなくなるため、
+    # 見過ごせない。テンプレートの作成手順は ADR-038 を参照
+    echo "警告: $private_template が無いため private collection（bookmeter・tabelog など）を連結しませんでした" >&2
     sed "s|%%HOME%%|$HOME|g; s|%%WIKI_ROOT%%|$wiki_root|g" "$template" > "$out"
 fi
 echo "wrote $out"

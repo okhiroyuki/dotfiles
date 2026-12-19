@@ -1,8 +1,8 @@
 #!/bin/bash
 
 # claude CLI と、settings.json で有効化されたプラグインを導入する初回セットアップ。
-# 対話シェル起動を遅くしないため、_claude.zsh からは自動実行せず、
-# 新しいマシンで一度だけ手動で実行する。
+# 対話シェル起動を遅くしないため、zsh の対話設定からは自動実行せず、
+# 新しいマシンで一度だけ手動で実行する（README の Install から案内される）。
 #
 # プラグイン一覧はハードコードせず ~/.claude/settings.json から導出する。
 # 新しいプラグインを増やすときは settings.json の enabledPlugins /
