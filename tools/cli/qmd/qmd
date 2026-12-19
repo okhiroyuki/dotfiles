@@ -1,0 +1,22 @@
+#!/bin/sh
+# qmd — LLM向けローカル検索CLI。mise管理のnode配下にインストールされたqmdを起動する。
+#
+# mise shim は「アクティブな node が qmd を提供しない」環境で失敗する（例:
+# グローバルの node=24 に qmd が無く 26 系にしか無い場合）。node のバージョンを
+# 固定せず、~/.local/share/mise/installs/node 以下の実体インストールから
+# qmd が入っている最新版を動的に選ぶ。
+# node-llama-cpp のネイティブモジュールは node の ABI に結びつくため、
+# qmd を起動する node は qmd と同じインストール内のものを使う。
+set -eu
+qmd_home="$HOME/.local/share/mise/installs/node"
+qmd_dir=""
+for v in $(ls "$qmd_home" 2>/dev/null | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V); do
+  if [ -x "$qmd_home/$v/bin/qmd" ] && [ -x "$qmd_home/$v/bin/node" ]; then
+    qmd_dir="$qmd_home/$v"
+  fi
+done
+if [ -z "$qmd_dir" ]; then
+  echo "qmd: $qmd_home 配下に qmd を提供する node が見つかりません" >&2
+  exit 127
+fi
+exec "$qmd_dir/bin/node" "$qmd_dir/bin/qmd" "$@"

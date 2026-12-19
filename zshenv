@@ -59,6 +59,16 @@ fi
 [[ -f ~/.zsh/configs/mise-shims.zsh ]] && source ~/.zsh/configs/mise-shims.zsh
 [[ -f ~/.zsh/configs/pnpm.zsh ]] && source ~/.zsh/configs/pnpm.zsh
 
+# qmd — LLM向けローカル検索CLI（tools/cli/qmd）。
+# mise shim はアクティブ node が qmd を提供しないと失敗するため、
+# node を動的に解決するラッパを shim より先に置く。
+if [ -d "$HOME/dotfiles/tools/cli/qmd" ]; then
+  case ":$PATH:" in
+    *":$HOME/dotfiles/tools/cli/qmd:"*) ;;
+    *) export PATH="$HOME/dotfiles/tools/cli/qmd:$PATH" ;;
+  esac
+fi
+
 # claude-status は sheldon (zshrc経由、対話シェルのみ) で PATH に追加されるが、
 # Claude Code の statusLine は非対話シェルでコマンドを起動するため .zshrc は読まれない。
 # sheldon のクローン先を直接 PATH に載せて非対話シェルからも解決できるようにする。

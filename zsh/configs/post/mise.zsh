@@ -19,4 +19,20 @@ if command -v mise >/dev/null 2>&1; then
   autoload -Uz add-zsh-hook
   add-zsh-hook precmd _move_rd_bin_last
   _move_rd_bin_last
+
+  # mise activate は precmd フックで毎回 shims を PATH 先頭に戻すため、qmd は
+  # node を動的に解決するラッパ（tools/cli/qmd、zshenv と同じ意図）も precmd で
+  # 先頭に戻す（shim はアクティブ node が qmd を提供しないと失敗する）。
+  _qmd_wrapper_dir="$HOME/dotfiles/tools/cli/qmd"
+  _qmd_wrapper_first() {
+    [ -d "$_qmd_wrapper_dir" ] || return 0
+    case ":$PATH:" in
+      *":$_qmd_wrapper_dir:"*)
+        PATH="$(print -r -- "$PATH" | tr ':' '\n' | grep -vxF "$_qmd_wrapper_dir" | paste -sd: -)"
+        ;;
+    esac
+    export PATH="$_qmd_wrapper_dir:$PATH"
+  }
+  add-zsh-hook precmd _qmd_wrapper_first
+  _qmd_wrapper_first
 fi
