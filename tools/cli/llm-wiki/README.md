@@ -29,8 +29,9 @@ rcup 済みのマシンで個別の設定作業は不要である。root を変�
 `config.toml` を直接編集する。
 
 rcup を使わない環境では `llm-wiki config set-root <path>` で設定できる。
-設定ファイルがシンボリックリンクのときは、実体（リポジトリ内のファイル）を書き換える
-ことになるため確認なしでは書かない。書き換える場合は `--force` を付ける。
+設定ファイルがシンボリックリンクのときは、リンク先の実体を書き換えるため確認なしでは
+書かない（rcup が作成したリンクでは、実体がリポジトリ内のファイルになる）。
+書き換える場合は `--force` を付ける。
 
 ### qmd の設定
 
@@ -86,8 +87,8 @@ qmd embed
 - 範囲が `raw/` か全体のとき。qmd の `wiki` コレクションは `wiki/` だけを索引している
 - `--format text` や、`-k`・`--top-k`・`--max-snippet-lines` 以外の semble の引数を渡したとき
 - qmd が無い、`wiki` コレクションが無い、qmd の実行に失敗したとき。標準エラーに警告を出す
-- qmd の `wiki` コレクションのパスが llm-wiki の root と一致しないとき。このままだと
-  全結果が範囲外として捨てられ空になるため、`mise run gen:qmd-config` の再実行を促す警告を出す
+- qmd の `wiki` コレクションのパスが llm-wiki の root と一致しないときは、警告を出し、
+  `mise run gen:qmd-config` で設定を再生成するよう促す
 
 `--engine qmd` は semble に戻らず、qmd が使えなければエラーで終わる。`--engine semble` は常に semble を使う。
 
@@ -199,7 +200,7 @@ python3 tools/cli/llm-wiki/search_eval.py --engine qmd-vec # qmd の埋め込み
 `--engine` は `semble`（既定）・`llm-wiki`・`qmd-vec`・`qmd-bm25` から選ぶ。
 `llm-wiki` は `llm-wiki search` の既定の動き（qmd、使えなければ semble）をそのまま測る。
 `semble` と `llm-wiki` は、PATH 上ではなく `search_eval.py` と同じ場所の `llm-wiki` を実行する。
-qmd は `wiki` コレクション（`~/Documents/llm-wiki` の `wiki/**/*.md`）を検索する。
+qmd は、llm-wiki の root から生成した `wiki` コレクション（`wiki/**/*.md`）を検索する。
 各クエリの実行時間・CPU 時間・ピークメモリ・GPU 使用率も出力する。
 GPU 使用率はマシン全体の値なので、他に GPU を使う処理がない状態で測る。
 
