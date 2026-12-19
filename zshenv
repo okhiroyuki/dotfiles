@@ -30,6 +30,10 @@ else
 fi
 unset _semble_bekko_normalized
 
+# crit は cursor への integration を意図的に導入していない(cursor の review エージェントは
+# crit を使わないための運用判断)。未設定だと crit check が毎回導入案内を出すので止める。
+export CRIT_NO_INTEGRATION_CHECK=1
+
 # ~/dotfiles/tools/cli/llm-wiki の llm-wiki CLI をどのディレクトリからでも使えるようにする。
 # tools/ は rcm 管理外なのでリポジトリ内のパスを直接 PATH に載せる。
 # llm-wiki 以外の tools/cli/<name> も同型のブロック（存在確認+重複チェック付き prepend）で足す。
