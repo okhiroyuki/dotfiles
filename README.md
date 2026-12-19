@@ -26,8 +26,8 @@ Then run the private setup (note: restore the private qmd collection template
 first — see below — so that `mise run setup` generates the qmd config with it):
 
 ```zsh
-# This procedure is for the private machine. On a work machine, use the shared
-# Brewfile/`rcup` without `-B private` (see the Update section).
+# This procedure is for the private machine. On a work machine, keep a Brewfile in
+# `local/` (untracked) and run plain `rcup` (see the Update section).
 brew bundle --file=host-private/Brewfile
 env RCRC=$HOME/dotfiles/rcrc rcup -B private
 ```
@@ -66,7 +66,9 @@ not committed) needs to be restored from a backup before `mise run setup` regene
 qmd config; otherwise the bookmeter/tabelog collections stay missing (see ADR-038).
 
 Note that `karabiner.json` and its `assets/complex_modifications/` (GUI imports can add new
-files there), `zed/settings.json`, `claude/settings.json`, and `~/.gitconfig`
+files there), `zed/settings.json`, `claude/settings.json`, `~/.gitconfig`,
+`~/.config/mise/config.toml` (`mise settings set` writes there), and
+`config/sheldon/plugins.toml` (`sheldon add` / `sheldon lock` write there)
 are rewritten by their apps or by standard commands (`git config --global` writes the include
 _source_, not `~/.gitconfig.local`). crit keeps its config and runtime state (including
 `auth`) under `~/.config/crit` and `~/.local/state/crit` — outside this repo since the
@@ -100,7 +102,7 @@ Lint and test are defined as [mise](https://mise.jdx.dev/) tasks in `mise.toml`,
 
 ```zsh
 mise install        # install the pinned tools (dprint, shellcheck, actionlint, yamllint, ...)
-mise run setup      # enable the git hooks (pre-commit: lint, pre-push: test)
+mise run setup      # enable the git hooks (pre-commit: lint + staged secrets, pre-push: test)
 
 mise run check      # everything CI runs (lint + test)
 mise run lint       # dprint / yamllint / shellcheck / actionlint / gitleaks
@@ -110,7 +112,8 @@ mise run test       # 全テスト（scapple / bpmn-open / bookmeter / llm-wiki 
 
 CI (`.github/workflows/check.yml`) simply runs `mise run check`.
 Note: the pre-push hook runs the full test suite only when `tools/cli/scapple/**` or
-`tools/cli/bpmn-open/**` changed (CI covers the rest).
+`tools/cli/bpmn-open/**` changed (CI covers the rest). In remote Claude sessions,
+`session-start.sh` installs only part of the linters (dprint/actionlint are CI-only).
 
 ## License
 

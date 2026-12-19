@@ -1,7 +1,7 @@
 # dotfiles 整合性点検の観点と指示
 
 OpenCode automation「dotfiles整合性点検」が explore サブエージェントに渡す点検指示。各節を1つずつ、点検指示として、それぞれのサブエージェントに渡す（観点を追加したら実行体数も増える）。
-リポジトリは常に `/Users/okhiroyuki/dotfiles`。読み取り専用で、修正はしない。
+リポジトリは常に `~/dotfiles`。読み取り専用で、修正はしない。
 指摘には箇所・問題・根拠・影響・提案・重要度・確信度を付け、該当なしは「指摘なし」と述べる。推測は事実と区別して記す。確認できていない点は、確認事項として分ける。
 
 ## 観点の追加の運用
@@ -18,8 +18,8 @@ OpenCode automation「dotfiles整合性点検」が explore サブエージェ�
 - ryuzee・bookmeter・tabelog の corpus ディレクトリリンクは `rcrc` の SYMLINK_DIRS（`*references/corpus`）で rcup 管理下に配布される（`7bc9737`。個別366件をディレクトリリンク1本に統一）
 - 3周目・4周目の修正で以下は解消済み: tools/README の拡張節・CLI 表、ルート README の test 内訳、zshenv の未来形コメント、scapple/bpmn-open の cwd 記述、lint:text の不在 glob、AGENTS.md の準自動修復記述、bookmeter README の fetch 記述、semblem 関係の pin 抽出（eval:semble-model・semble-pin.zsh・テスト）、doc-review の root 読み取り、pnpm の source 順序、dangling リンク、record の命令不実行規定
 - 6周目の修正で以下も解消済み: renovate.json の matchStrings を SEMBLE_PIN 行に追従（semble の pin 更新 PR が黙って止まっていた回帰）、CI を fetch-depth 0 に変更（gitleaks が全履歴を見られるように）、lint:secrets-staged を pre-commit に追加、commit-message.ts に -am 結合フラグ処理と規約相互参照コメント、workflow に permissions: contents: read、gitleaks を Homebrew から外して mise 管理に一本化、crit vendoring の更新（crit・crit-story を新規 vendoring、AGENTS.md に `crit install` の cwd・symlink 注意を追記）、README の crit 注記・pre-push 条件・OpenCode CLI 表記・qmd 復元前提の修正、home 側残骸（pycache リンク・空スキルディレクトリ）の掃除
-- 受け入れて維持するもの（これ以上は直さない）: bookmeter・tabelog のデータディレクトリ既定値重複（環境変数が共通フックとして機能）、notify 関数・ntfy topic パス重複（AGENTS.md に修正箇所の目安）、AGENTS.md 内の shorthand 表記（host-private 基準の文書）、grove-search スキル内の作業ディレクトリ重複、`gitleaks dir` は手動確認運用（fingerprint がマシン固有のためゲート外）、`.gitignore` の Node テンプレート由来の裸パターン（将来リスクのみ）
-- 未決事項（判断が本人に残る保留）: rcrc の `AGENTS.md`・`config/opencode/tests` 休眠エントリ（防御として維持）、cursor への crit integration 非導入（cursor の review エージェントは crit を使わないため意図的と判断）、hex スキルはホーム側の管理外実ファイル（管理下に置くかは本人判断）、corpus 更新 automation の「qmd embed 失敗を握りつぶす」改善は shell action のため TUI 作業として残存、`crit check` が marketplace キャッシュの outdated を報告し続ける件（repo 側 vendoring が正であれば crit 側の表示上の問題）
+- 受け入れて維持するもの（これ以上は直さない）: python3 の login+非対話シェル（zsh -l -c）でのみ /usr/bin/python3 に解決される割れ（実害のある経路は現時点で未特定。zprofile での re-prepend は必要時に行う）, bookmeter・tabelog のデータディレクトリ既定値重複（環境変数が共通フックとして機能）、notify 関数・ntfy topic パス重複（AGENTS.md に修正箇所の目安）、AGENTS.md 内の shorthand 表記（host-private 基準の文書）、grove-search スキル内の作業ディレクトリ重複、`gitleaks dir` は手動確認運用（fingerprint がマシン固有のためゲート外）、`.gitignore` の Node テンプレート由来の裸パターン（将来リスクのみ）
+- 未決事項（判断が本人に残る保留）: rcrc の `AGENTS.md`・`config/opencode/tests` 休眠エントリ（防御として維持）、cursor への crit integration 非導入（cursor の review エージェントは crit を使わないため意図的と判断）、hex スキルはホーム側の管理外実ファイル（管理下に置くかは本人判断）、corpus 更新 automation の「qmd embed 失敗を握りつぶす」改善は shell action のため TUI 作業として残存、`crit check` が marketplace キャッシュの outdated を報告し続ける件（repo 側 vendoring が正であれば crit 側の表示上の問題）、`zat` は Brewfile・mise.toml に供給経路が無い（手動管理の意図は本人判断）
 
 ## 1. 文書と実装の乖離
 

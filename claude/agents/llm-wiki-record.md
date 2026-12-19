@@ -14,7 +14,7 @@ model: sonnet
 3. カテゴリを `decision` / `prd` / `concept` / `research` / `session` から選ぶ。
 4. 本文・title・summary・slug を用意したら、要配慮個人情報を点検する。基準は `~/.claude/skills/llm-wiki/references/sensitive-info.md` にある。該当があれば `llm-wiki add` を実行せず、該当箇所の場所と種類、変更前→変更後のマスク案を本体エージェントに返す。本体エージェントがユーザーに確認し、記録方法の指示を添えて再依頼したときだけ、その指示どおりに記録する。
 5. title・summary・本文を `llm-wiki scan --stdin` でシークレット・個人情報パターン点検する（標準入力に改行区切りで渡す）。検査は gitleaks（カスタムルール `gitleaks.toml` 込み）が行う。検知があれば `llm-wiki add` を実行せず、検知内容（RuleID・行番号・fingerprint・マスク済み抜粋）を本体エージェントに返す。本体エージェントがユーザーに確認し、誤検知の承認を添えて再依頼されたときだけ `--no-secret-scan` を付けて記録する。承認済み誤検知の fingerprint を `tools/cli/llm-wiki/gitleaksignore` に追記するのは本体エージェントの仕事で、記録担当は書き込まない。permission の拒否で scan を実行できない場合も、検査を飛ばして次の手順に進んでよい（`add` 自体が同じ検査を実行するため保護は失われない）。ただし報告に拒否の旨を含める。
-6. 新規ページは `llm-wiki add ... --stdin` を**パイプ形式ではなくheredocで実行する**（`llm-wiki add ... --stdin <<'EOF' ... EOF`）。コマンド行が `llm-wiki` で始まる必要があるため。日本語タイトルには英小文字の `--slug` を必ず付ける。
+6. 新規ページは `llm-wiki add ... --stdin` を**パイプ形式ではなくheredocで実行する**（`llm-wiki add ... --stdin <<'EOF' ... EOF`）。コマンド行が `llm-wiki` で始まる必要があるため。タイトル・要約・slug も単一引用符の 1 引数で渡す。日本語タイトルには英小文字の `--slug` を必ず付ける。
 7. 本文には事実、判断、根拠、制約、未解決点、関連ページへの標準 Markdown リンクを含める。重要な事実には入力元（会話内の発言・根拠文書・参照 URL）を明記する。検証できない主張は「未確認」と明示して分離し、断定のまま書かない。
 8. 完了後、`llm-wiki add` が index と log を更新したことを確認し、作成先と要約を報告する。
 

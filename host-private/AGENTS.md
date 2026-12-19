@@ -62,10 +62,12 @@
   2. `~/.config/opencode` に package.json + `npm install`
   3. `~/.config/opencode/env/opencode.env` を手動作成（1Password 経由で source される。changedetection MCP の必須参照）
   4. `~/.config/opencode/env/ntfy-topic` を手動作成（ntfy 通知のトピック名。無いと通知が黙って無効になる）
-  5. `scripts/opencode-automations-sync.sh`（TUI を開いた状態で実行する。shell action はセッション承認が要る）
-  6. Desktop は `brew install --cask opencode-desktop`（Brewfile に含まれる）
-  7. Claude Code 導入後に `mise run setup` を再実行（semble MCP 登録）
-  8. リポジトリ外データの復元: wiki 実データ（`~/Documents/llm-wiki`）、ryuzee・bookmeter・tabelog の corpus（`build_corpus.py` で再構築可。bookmeter・tabelog は `~/Documents/Default Project/` の export 元データの復元が先）、`host-private/config/qmd/index.yml.private.template`（バックアップから復元し、`mise run gen:qmd-config` を再実行。無いと bookmeter・tabelog の qmd 検索が効かなくなる。詳細は ADR-038）
+  5. `~/.gitconfig.local` を手動作成（git identity の `[user]` セクションなど、マシン別・コミットしたくない上書き。無いと初回 commit が失敗する）
+  6. `~/.gitconfig.local` を手動作成（git identity などマシン別の上書き。無いと初回 commit が失敗する）
+  7. `scripts/opencode-automations-sync.sh`（TUI を開いた状態で実行する。shell action はセッション承認が要る）
+  8. Desktop は `brew install --cask opencode-desktop`（Brewfile に含まれる）
+  9. Claude Code 導入後に `mise run setup` を再実行（semble MCP 登録）
+  10. リポジトリ外データの復元: wiki 実データ（`~/Documents/llm-wiki`）、ryuzee・bookmeter・tabelog の corpus（`build_corpus.py` で再構築可。bookmeter・tabelog は `~/Documents/Default Project/` の export 元データの復元が先）、`host-private/config/qmd/index.yml.private.template`（バックアップから復元し、`mise run gen:qmd-config` を再実行。無いと bookmeter・tabelog の qmd 検索が効かなくなる。詳細は ADR-038）
 - `mise.toml` の `@opencode/plugin` の pin は renovate が自動更新する(okhiroyuki/renovate-config)。
   runtime 側(`~/.config/opencode`)は本体更新の 3 手順セットの中で `npm install` により合わせる
 - crit は private 専用。`crit install opencode` の出力を `config/opencode/commands/crit.md` に

@@ -46,10 +46,16 @@ else
     claude mcp add semble -s user -e "SEMBLE_MODEL_NAME=$semble_model" -- uvx --from "semble[mcp]==$SEMBLE_PIN" semble
 fi
 
-# 正規化モデルのパスは zshenv が独立に決めている（zshenv はこのスクリプトより先に読まれ、
-# 変数を共有できない）。出力先を変えて zshenv を追従させないと、zshenv は存在チェックに
+# 正規化モデルのパスとモデル名は zshenv が独立に決めている（zshenv はこのスクリプトより先に読まれ、
+# 変数を共有できない）。出力先・モデル名を変えて zshenv を追従させないと、zshenv は存在チェックに
 # 失敗して意味検索が静かに基底モデルへフォールバックする。変え忘れをここで防ぐ。
+# zshenv は "$HOME/..." 形で書かれているため、展開後の絶対パスではなく basename の
+# 部分一致で比較する（展開値の grep は常に不一致になり、検知が失効する）。
 zshenv_file="$HOME/dotfiles/zshenv"
-if [ -f "$zshenv_file" ] && ! grep -Fq "$bekko_normalized" "$zshenv_file"; then
+model_base="$(basename "$bekko_normalized")"
+if [ -f "$zshenv_file" ] && ! grep -Fq "$model_base" "$zshenv_file"; then
     echo "警告: 正規化モデルの出力先が zshenv の bekko パスと一致しません。zshenv を追従させてください" >&2
+fi
+if [ -f "$zshenv_file" ] && [ "$semble_model" != "$bekko_normalized" ] && ! grep -Fq "$semble_model" "$zshenv_file"; then
+    echo "警告: モデル($semble_model)が zshenv の SEMBLE_MODEL_NAME と一致しません。zshenv を追従させてください" >&2
 fi

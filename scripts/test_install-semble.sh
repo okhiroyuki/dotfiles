@@ -58,13 +58,14 @@ NORMALIZED="$FAKE_HOME/.local/share/semble/models/bekko-static-embedding-v1-norm
 mkdir -p "$FAKE_HOME"
 
 run_install() {
-    # $1: "no-claude" なら claude を PATH から外して実行する
+    # $1: "no-claude" なら claude を PATH から外して実行する。
+    # grep・basename は zshenv ずれ検知で使うため /usr/bin・/bin は常に通す
     : > "$STUB_LOG"
     if [ "${1:-}" = "no-claude" ]; then
-        HOME="$FAKE_HOME" PATH="$TMP/uv-only" "$INSTALL_SCRIPT"
+        HOME="$FAKE_HOME" PATH="$TMP/uv-only:/usr/bin:/bin" "$INSTALL_SCRIPT"
     else
         STUB_REMOVE_EXIT="${STUB_REMOVE_EXIT:-0}" STUB_ADD_EXIT="${STUB_ADD_EXIT:-0}" \
-            HOME="$FAKE_HOME" PATH="$TMP/uv-claude" "$INSTALL_SCRIPT"
+            HOME="$FAKE_HOME" PATH="$TMP/uv-claude:/usr/bin:/bin" "$INSTALL_SCRIPT"
     fi
 }
 

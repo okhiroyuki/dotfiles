@@ -24,7 +24,7 @@ uv = "0"
 
 [tasks.setup]
 description = "gitフックを有効化し、Claude Codeのhookとsemble(CLI+MCP登録)、qmdの設定ファイルが使えるようにする。すべて冪等で、何度再実行してもよい"
-depends = ["install:pnpm", "install:semble", "gen:qmd-config"]
+depends = ["install:textlint", "install:semble", "gen:qmd-config"]
 run = "lefthook install"
 
 [tasks."install:pnpm"]
@@ -136,7 +136,7 @@ depends = [
 ]
 
 [tasks."install:textlint"]
-description = "textlint環境を用意する（install:pnpmの別名。Claude Codeのhookが使う）"
+description = "textlint環境を用意する（setup の depends が参照する。install:pnpm と同じコマンド）"
 run = "pnpm install --frozen-lockfile"
 
 [tasks."lint:text"]
