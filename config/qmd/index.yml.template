@@ -15,7 +15,7 @@ collections:
     path: %%HOME%%/dotfiles/claude/skills/bookmeter-cooper/references/corpus
     pattern: "*.md"
   tabelog:
-    path: %%HOME%%/dotfiles/claude/skills/tabelog-cooper/references/corpus
+    path: %%HOME%%/dotfiles/host-private/claude/skills/tabelog-cooper/references/corpus
     pattern: "*.md"
 models:
   embed: hf:Qwen/Qwen3-Embedding-0.6B-GGUF/Qwen3-Embedding-0.6B-Q8_0.gguf

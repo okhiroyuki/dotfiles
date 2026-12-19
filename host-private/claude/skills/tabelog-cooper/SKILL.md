@@ -45,7 +45,7 @@ index.tsv は検索の第一手段ではなく、訪問月順の一覧と qmd �
 ## 更新（新しい投稿を取り込む）
 
 1. `tabelog fetch && tabelog export` — 食べログから全件取得し、raw と CSV/MD を更新する（初回以外は差分のみ、約1分）。
-2. `python3 ~/dotfiles/claude/skills/tabelog-cooper/scripts/build_corpus.py` — raw/reviews.json から corpus と index.tsv を再生成する（差分のみ書き換え）。
+2. `python3 ~/dotfiles/host-private/claude/skills/tabelog-cooper/scripts/build_corpus.py` — raw/reviews.json から corpus と index.tsv を再生成する（差分のみ書き換え）。
 3. `qmd update && qmd embed -c tabelog` — qmd の索引と埋め込みを更新する。
 
 corpus は個人の投稿内容であるため、コミット・再配布しない（.gitignore 対象）。
