@@ -35,6 +35,9 @@ if command -v jq >/dev/null 2>&1 && [ -f "$settings_file" ]; then
   # enabledPlugins（値が true）のプラグインを順に導入する。
   # plugin_ref は "<plugin>@<marketplace>" 形式。marketplace の GitHub リポジトリは
   # extraKnownMarketplaces から引く（未登録なら marketplace add を省略して install だけ試す）。
+  # 1 件の導入失敗で残りを中断しない。失敗を数えて最後に非ゼロで返す
+  # （update-plugins.sh と同じ方式。set -e 配下のため install は明示的に処理する）
+  failed=0
   while IFS= read -r plugin_ref; do
     [ -n "$plugin_ref" ] || continue
     # 導入済み判定はエントリ行（`❯ <plugin>@<marketplace>` 行）の末尾アンカーで行う。
@@ -47,12 +50,17 @@ if command -v jq >/dev/null 2>&1 && [ -f "$settings_file" ]; then
     marketplace_repo="$(jq -r --arg mp "$marketplace_name" \
       '.extraKnownMarketplaces[$mp].source.repo // empty' "$settings_file")"
     if [ -n "$marketplace_repo" ]; then
-      claude plugin marketplace add "$marketplace_repo"
+      claude plugin marketplace add "$marketplace_repo" || failed=$((failed + 1))
     fi
-    claude plugin install "$plugin_ref"
+    if ! claude plugin install "$plugin_ref"; then
+      echo "プラグインの導入に失敗しました: $plugin_ref" >&2
+      failed=$((failed + 1))
+    fi
   done < <(jq -r '.enabledPlugins // {} | to_entries[] | select(.value == true) | .key' "$settings_file")
+  [ "$failed" -eq 0 ] || exit "$failed"
 else
-  echo "jq または $settings_file が見つからないため、プラグインの自動導入をスキップしました。" >&2
+  echo "jq または $settings_file が見つからないため、プラグインの自動導入と更新をスキップしました。" >&2
+  exit 0
 fi
 
 # 導入済みプラグインを最新へ更新する。

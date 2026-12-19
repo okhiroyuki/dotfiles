@@ -41,6 +41,12 @@ def messages_from(command: str) -> list[str]:
             out.append(t.split("=", 1)[1])
         elif t.startswith("-m") and len(t) > 2:
             out.append(t[2:])
+        elif "-" == t[:1] and "m" in t and len(t) > 1 and t[1:] != "m" and t[1:].isalpha():
+            # 結合フラグ（-am・-nm 等）は直後の引数がメッセージになる。
+            # ここで拾わないと `git commit -am ...` が fail open で素通りする
+            if i + 1 < len(tokens) and not tokens[i + 1].startswith("-"):
+                out.append(tokens[i + 1])
+                i += 1
         i += 1
     return out
 

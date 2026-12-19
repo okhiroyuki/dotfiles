@@ -37,3 +37,9 @@ record subagent が wiki への書き込み経路の単一窓口になってい�
 - 誤検知が多い場合の allowlist 運用（.gitleaksignore）は未整備。
 
 出典: セッション内の会話と、dotfiles リポジトリのコミット 41a4cfd。
+
+### 追記（2026-12-20）: 未解決点は解消済み
+
+- OpenCode 側の record agent にも要配慮個人情報の点検ステップと scan ステップが入った（[ADR-030](ADR-030-gitleaks-custom-pii-rules.md)、コミット 7bf6155〜）。cursor 版 record への反映はコミット aa2b933・c747f7d で済んでいる
+- allowlist 運用（`gitleaksignore`）は整備済みで、README に fingerprint の扱い（行ずれで再表示・承認の再確認）も文書化されている
+- 加えて、リポジトリ自体のコミットにも `lint:secrets` タスク（`gitleaks git`）で検査が入った（コミット e7ee587）

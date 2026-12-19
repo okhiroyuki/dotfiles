@@ -15,14 +15,6 @@ INSTALL_SCRIPT="$SCRIPT_DIR/install-semble.sh"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-# pin は install-semble.sh を真実として読む。テストに直書きすると pin 更新時に置き残る
-pin=$(sed -n 's/^SEMBLE_PIN="\([0-9.]*\)"$/\1/p' "$INSTALL_SCRIPT")
-[ -n "$pin" ] || fail "install-semble.sh から pin を読めなかった"
-
-# スタブの呼び出しログ。コマンド置換のサブシェルからも参照できるよう事前に export する。
-STUB_LOG="$TMP/stub.log"
-export STUB_LOG
-
 fail() {
     echo "FAIL: $*" >&2
     exit 1
@@ -31,6 +23,14 @@ fail() {
 expect_log() {
     grep -F -- "$2" "$STUB_LOG" >/dev/null || fail "$1: ログに「$2」がない"
 }
+
+# pin は install-semble.sh を真実として読む。テストに直書きすると pin 更新時に置き残る
+pin=$(sed -n 's/^SEMBLE_PIN="\([0-9.]*\)"$/\1/p' "$INSTALL_SCRIPT")
+[ -n "$pin" ] || fail "install-semble.sh から pin を読めなかった"
+
+# スタブの呼び出しログ。コマンド置換のサブシェルからも参照できるよう事前に export する。
+STUB_LOG="$TMP/stub.log"
+export STUB_LOG
 
 # uv(成功する no-op)と claude(mcp remove/add の終了コードを STUB_*_EXIT で制御)のスタブ。
 # 両スタブとも呼び出し引数を STUB_LOG に残す。

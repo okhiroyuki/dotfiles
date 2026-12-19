@@ -18,6 +18,10 @@ llm-wiki 検索の第2ルートとして `qmd`(tobi/qmd 2.9.0)＋Qwen3-Embedding
 - モデル指定: `~/.config/qmd/index.yml` の `models.embed` に `hf:Qwen/Qwen3-Embedding-0.6B-GGUF/Qwen3-Embedding-0.6B-Q8_0.gguf`。**環境変数 `QMD_EMBED_MODEL` は無視された**ので設定ファイルで指定する
 - `llm-wiki` CLI への組み込みは見送り(試験運用のため)。-claude でも qmd は PATH 上にあるので直接実行できる
 
+### 追記（2026-12-20）: CLI への組み込みを実施
+
+試験運用の結果、埋め込み検索の精度と速度が semble の正本を上回ることが実測されたため、`llm-wiki` CLI に qmd を組み込んだ。現行は wiki 範囲の JSON 検索の既定エンジンが qmd vec（`--engine auto`）で、semble は raw/・全体の範囲と qmd が使えないときのフォールバックである。本 ADR 決定節の「CLI 組み込みは見送り」は試験運用時点の記録であり、現行の運用はこの追記が正である（README の「qmd の埋め込み検索」節と [ADR-015](ADR-015-wiki-search-vocabulary-translation-over-embeddings.md) の第一正本記述も同様に試験運用時点のもの）。
+
 ## 背景
 
 qmd は 2026-07-31 に semble へ置き換え済み(`dc77f01`)だが、ユーザーの記憶にある「エンベディングが重い」を再検証した。重さの正体は (1) 全量再埋め込み、(2) ハイブリッド検索時の3モデル同時ロード(query-expansion-1.7B 約1.2GB＋reranker-0.6B＋embeddingモデル)。GPU(Metal)がUIと取り合いになり「Macが固まる」体感と整合する。

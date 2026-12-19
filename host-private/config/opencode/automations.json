@@ -32,5 +32,30 @@
       "prompt": "dotfiles リポジトリ（/Users/okhiroyuki/dotfiles）の構成整合性点検を実行して、日本語で報告してください。\n\n## 手順\n\n1. まず git -C /Users/okhiroyuki/dotfiles log --oneline -20 を確認し、直近で修正済みの項目を把握する。点検結果のうち修正済みと同じ原因の指摘は既知として除外する（判断に迷うときは報告する）\n2. /Users/okhiroyuki/dotfiles/scripts/dotfiles-consistency-prompts.md を読む。番号付きの観点ごとに点検指示と、共通の既知事項リストが書いてある。観点数はファイルを開いたときの実数で決める（固定で数えない）\n3. 観点ごとに explore サブエージェント（読み取り専用）を1体ずつ、1つのメッセージ内で並列起動し、各観点の指示をそのまま渡す。リポジトリは /Users/okhiroyuki/dotfiles であることを付け加える\n4. 全体の応答が揃ってから統合に進む。欠落・失敗・空応答があれば該当する点検だけを再起動する\n5. 統合では、同じ原因の指摘を1つにまとめ、critical・major・minor の順に並べ、誤検知として棄却したものと理由を添える。共通の既知リストに該当する再指摘は棄却する\n6. 無人実行のため、ファイルの修正は一切しない。報告に留める\n\n## 報告形式\n\n- 見出しに「点検N観点・指摘N件（critical x / major y / minor z / 棄却 w）」を置く（観点数は実際に起動した数）\n- 指摘は表（箇所・問題・影響・提案・重要度・確信度）で列挙する\n- 指摘なしの観点は「指摘なし」と1行で述べる\n- 末尾に、対話セッションで着手する候補の順位を示す\n\n## スマホ通知\n\n報告をまとめた後、ntfyツールで1行の要約をスマホに送信する（titleは「dotfiles整合性点検」）。例:「major2 minor3 棄却1」。指摘なしのときは「不整合なし」。ntfyツールは許可済みなので確認は不要。",
       "to": { "subagent": "general" }
     }
+  },
+  {
+    "name": "tabelog corpus 週次更新",
+    "trigger": { "type": "cron", "cron": "0 7 * * 0", "tz": "Asia/Tokyo" },
+    "action": {
+      "type": "shell",
+      "command": "tabelog fetch && tabelog export && python3 \"$HOME/dotfiles/host-private/claude/skills/tabelog-cooper/scripts/build_corpus.py\" && (qmd update && qmd embed -c tabelog || echo \"qmd step failed (corpus は更新済み)\")"
+    }
+  },
+  {
+    "name": "bookmeter corpus 週次更新",
+    "trigger": { "type": "cron", "cron": "30 7 * * 0", "tz": "Asia/Tokyo" },
+    "action": {
+      "type": "shell",
+      "command": "bookmeter fetch && bookmeter export && python3 \"$HOME/dotfiles/host-private/claude/skills/bookmeter-cooper/scripts/build_corpus.py\" && (qmd update && qmd embed -c bookmeter || echo \"qmd step failed (corpus は更新済み)\")"
+    }
+  },
+  {
+    "name": "bookmeter週次新刊チェック",
+    "trigger": { "type": "cron", "cron": "0 9 * * 6", "tz": "Asia/Tokyo" },
+    "action": {
+      "type": "prompt",
+      "prompt": "週次の新刊チェックを実行してください。\n\n1. `bookmeter fetch` を実行して読書メーターの本棚データを最新化する(約60秒)\n2. `bookmeter new --unread --months 12 --lookback 2` を実行する。「直近12ヶ月に読んだ著者の、直近2ヶ月の刊行物のうち、まだ読んでいない著作」の一覧(著者別グループ・読了履歴つき)が出る\n3. 結果を報告する:\n   - 「新刊」の行を著者ごとの見出し(■ 著者)つきでそのまま伝える\n   - 各本に **URL(https://booklog.jp/item/... の行)を必ず付ける**。リンクを省略した要約にしない\n   - 刊行予定(未来日付)と既に発売済みのものを区別する\n   - 刊行日が近いもの(来週〜来月)を先頭に並べると読みやすい\n   - ひとつもなければ「新着なし」とだけ伝える\n   - fetch の取得件数が0件や大幅に減ったらその旨も伝える\n- コマンドが失敗したらエラーメッセージをそのまま報告する(調査・修正はしなくてよい)\n\n## スマホ通知\n\n報告をまとめた後、ntfyツールで1行の要約をスマホに送信する（titleは「bookmeter新刊チェック」）。新着ありなら件数（例:「新着3」）、なしのときは「新着なし」。ntfyツールは許可済みなので確認は不要。",
+      "to": { "subagent": "general" }
+    }
   }
 ]

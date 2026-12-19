@@ -45,10 +45,14 @@ ADR-025 で追加され、本文の「管理対象は2件」の記述をここ�
 4件目は「dotfiles整合性点検（毎週月曜9:30）」で、prompt型・subagent宛て。リポジトリの
 構成整合性（文書と実装の乖離、パスの重複、rcupリンク越しの書き換え、EXCLUDES・配布、
 PATH配線、新マシン構築フロー、git管理、エージェント定義の多重化、スクリプト・フック、
-CI・pre-commit）を explore サブエージェント10体で並列点検し、統合して報告する。
+CI・pre-commit）を explore サブエージェント（点検指示ファイルの観点の数だけ）で並列点検し、統合して報告する。
 無人実行のため修正はしない（報告と ntfy 通知のみ）。修正は対話セッションで採否を決めてから
 行う。点検指示は scripts/dotfiles-consistency-prompts.md に置き、既知・対応済みの項目も
 そこに維持する。
+
+## 追記（2026-12-20・その3）: 定義対象は7件になった
+
+corpus 更新（tabelog・bookmeter 週次）と bookmeter週次新刊チェックを automations.json に定義として追加した（2026-12-20 の点検で「ADR-033 が主張する週次更新が宣言ファイルに無い」と判明。実体は opencode DB にのみ存在していた）。bookmeter週次新刊チェックは session 宛て（ses_ ID 依存）から subagent 宛てに作り直し、ntfy 通知を足した。automation の名前は DB の既存名に合わせ、定義側に接尾辞を付けない（sync は名前単位で突合するため）。changedetection-stack 更新（2件）は当該リポジトリ管轄として automations.json には含めない。
 
 ## 追記（2026-12-20・その2）: 整合性点検の観点は積み上げ式に運用する
 

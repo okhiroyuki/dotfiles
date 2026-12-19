@@ -30,18 +30,27 @@ if ! plugins_json="$(claude plugin list --json)"; then
     exit 1
 fi
 
+# JSON が返ってきたのにパース結果が空の場合は、フィールド名や構造の変化を疑う。
+# このチェックが無いと黙って 0 件扱いになり、launchd 実行の更新が静かに止まる
+user_ids="$(jq -r '.[] | select(.scope == "user") | .id' <<<"$plugins_json")"
+other_ids="$(jq -r '.[] | select(.scope != "user") | "\(.id) (\(.scope))"' <<<"$plugins_json")"
+if [ -z "$user_ids" ] && [ -z "$other_ids" ]; then
+    echo "プラグイン一覧のパース結果が空です。claude plugin list --json の出力形式の変化を疑ってください" >&2
+    exit 1
+fi
+
 while IFS= read -r plugin; do
     [ -n "$plugin" ] || continue
     if ! claude plugin update --scope user "$plugin" </dev/null; then
         echo "更新に失敗: $plugin" >&2
         failed=$((failed + 1))
     fi
-done < <(jq -r '.[] | select(.scope == "user") | .id' <<<"$plugins_json")
+done <<<"$user_ids"
 
 while IFS= read -r skipped; do
     [ -n "$skipped" ] || continue
     echo "スコープが user でないため更新しない: $skipped"
-done < <(jq -r '.[] | select(.scope != "user") | "\(.id) (\(.scope))"' <<<"$plugins_json")
+done <<<"$other_ids"
 
 echo "[$(date '+%Y-%m-%d %H:%M:%S')] プラグイン更新を終了(失敗 ${failed} 件)"
 [ "$failed" -eq 0 ]
