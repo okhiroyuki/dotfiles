@@ -527,7 +527,8 @@ class SecretScanTest(WikiFixture):
 
     @staticmethod
     def finding(rule="slack-bot-token", line=2, match="REDACTED"):
-        return [{"RuleID": rule, "StartLine": line, "Match": match}]
+        return [{"RuleID": rule, "StartLine": line, "Match": match,
+                 "Fingerprint": ":%s:%d" % (rule, line)}]
 
     # ---- scan: クリーンなら終了コード 0 ----
     def test_scan_clean_succeeds(self):
@@ -542,6 +543,8 @@ class SecretScanTest(WikiFixture):
         self.assertEqual(r.returncode, 1)
         self.assertIn("slack-bot-token", r.stderr)
         self.assertIn("行=2", r.stderr)
+        # fingerprint を表示する（誤検知承認後に gitleaksignore へ蓄えるため）
+        self.assertIn("fingerprint=:slack-bot-token:2", r.stderr)
 
     # ---- scan: gitleaks が無ければ fail-closed で終了コード 2 ----
     def test_scan_without_gitleaks_fails_closed(self):

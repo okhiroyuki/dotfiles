@@ -261,8 +261,8 @@ def format_findings(findings: list) -> list:
     """検知結果を人間向けの 1 行リストに整形する（値はマスク済み）。"""
     out = []
     for f in findings:
-        out.append("  - RuleID=%s 行=%s 検知値=%s" % (
-            f.get("RuleID"), f.get("StartLine"),
+        out.append("  - RuleID=%s 行=%s fingerprint=%s 検知値=%s" % (
+            f.get("RuleID"), f.get("StartLine"), f.get("Fingerprint"),
             (f.get("Match") or f.get("Secret") or "").strip()[:80]))
     return out
 
