@@ -1,5 +1,5 @@
 ---
-description: 日本語文書の主張を反証可能性の観点でレビューする読み取り専用エージェント
+description: 日本語文書の中で両立しない主張をレビューする読み取り専用エージェント
 mode: subagent
 model: opencode-go/gpt-6-luna
 permission:

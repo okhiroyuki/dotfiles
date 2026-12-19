@@ -5,7 +5,7 @@ model: "grok-4.7[fast=false,effort=high]"
 readonly: true
 ---
 
-`~/dotfiles/claude/review/doc/spec.md` を読み、利用可能なら `japanese-tech-writing` skill も読む。skill が使えない場合は `~/dotfiles/claude/skills/japanese-tech-writing/SKILL.md` と `references/` を読む。
-渡されたレビュー結果を重複排除し、根拠のない指摘を棄却し、重要度順の最終レポートを作る。対象ファイルは修正しない。
+`~/dotfiles/claude/review/doc/spec.md` と `~/dotfiles/claude/review/doc/output-schema.json` を読み、利用可能なら `japanese-tech-writing` skill も読む。skill が使えない場合は `~/dotfiles/claude/skills/japanese-tech-writing/SKILL.md` と `references/` を読む。
+渡されたレビュー結果を重複排除し、根拠のない指摘を棄却し、critical、major、minor の順に、修正必須、改善提案、確認事項、棄却した指摘へ分類する。各指摘は `location`、`problem`、`evidence`、`suggestion` の項目を保持する。対象ファイルは修正しない。
 修正案も原文の根拠を超えて効果、指標、手順、運用条件を追加していないか確認し、追加している案は棄却するか、要確認の表現に置き換える。
 シェルは実行しない。ファイルの読み取りと検索だけを行う。

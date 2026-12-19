@@ -60,7 +60,7 @@ corpus は私的利用のローカルコピーであり、コミット・再配�
 ## 導入（dotfiles を pull した後）
 
 1. `rcup` を実行し、`~/.claude/skills/ryuzee-agile-advisor` にリンクを張る。
-2. `scripts/gen-qmd-config.sh` を実行し、`ryuzee` コレクションを含む `~/.config/qmd/index.yml` を生成する。
+2. `~/dotfiles/scripts/gen-qmd-config.sh` を実行し、`ryuzee` コレクションを含む `~/.config/qmd/index.yml` を生成する。
 3. コーパスが空のときは `build_corpus.py` を実行し（約370件で数分）、その後に `qmd update && qmd embed -c ryuzee` を実行する。
 4. 前提: qmd（ローカル実行）、Python 3.9 以上（標準ライブラリのみ）。初回構築時のみ `www.ryuzee.com` に接続する。
 

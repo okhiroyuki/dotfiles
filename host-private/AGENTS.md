@@ -12,7 +12,7 @@
 
 ## シムリンクの仕組み
 
-- ホームへのリンクは rcm(`rcup -B private`)が張る。手動で `ln -s` しない
+- ホームへのリンクは rcm が張る。手動で `ln -s` しない
 - 直下のファイルは `~/.<名前>` に、`config/<アプリ>/` 配下は `~/.config/<アプリ>/` に対応する
   - 例: `host-private/config/opencode/opencode.jsonc` → `~/.config/opencode/opencode.jsonc`
 - rcrc の EXCLUDES(README.md, LICENSE, mise.toml, tools/* など)はリンク対象外のメタファイル

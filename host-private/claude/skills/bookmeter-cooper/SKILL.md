@@ -54,7 +54,7 @@ corpus は個人の読書記録・感想であるため、コミット・再配�
 ## 導入（dotfiles を pull した後）
 
 1. `rcup` を実行し、`~/.claude/skills/bookmeter-cooper` にリンクを張る。
-2. `scripts/gen-qmd-config.sh` を実行し、`bookmeter` コレクションを含む `~/.config/qmd/index.yml` を生成する。
+2. `~/dotfiles/scripts/gen-qmd-config.sh` を実行し、`bookmeter` コレクションを含む `~/.config/qmd/index.yml` を生成する。
 3. corpus が空のときは `build_corpus.py` を実行する（既存の `~/Documents/Default Project/bookmeter-export/bookmeter_books_reviews.csv` を読む。`--data-dir` で変更可）。その後に `qmd update && qmd embed -c bookmeter` を実行する。
 4. 前提: qmd（ローカル実行）、`bookmeter` CLI（`~/dotfiles/tools/cli/bookmeter`、PATH 通り）、Python 3.9 以上（標準ライブラリのみ）。
 
