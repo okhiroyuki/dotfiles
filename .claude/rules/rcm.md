@@ -7,6 +7,14 @@ description: rcmのルール
 - ファイル・ディレクトリを追加/削除したら、`rcrc` の `EXCLUDES` に該当のエントリが必要か（あるいは不要になった記載が残っていないか）を確認する
 - 変更後は `lsrc -d .` を実行し、シンボリックリンク対象が意図通りになっているか確認する
 
+## EXCLUDES のマッチ挙動（2026-12-19 実測）
+
+- ドット始まりのエントリ（`.doc-review/`、`.DS_Store` など）は EXCLUDES に関係なく、どの深さでも走査対象にならない。`.*` パターンは不要（過去に書いたが無意味だった）
+- パターンの `*` は `/` を越えて再帰マッチする（`tools/*` は配下全体を刈る）
+- 前後のない裸のパターン（`node_modules`）は各 dotfiles ディレクトリ直下にしかマッチしない。全深さで防ぐなら `*node_modules*` のように書く
+- パターンはディレクトリ名にもマッチし、マッチしたディレクトリは配下ごと刈られる（`claude/skills/*/evals` や `config/opencode/tests` がそう動く）
+- 開発用成果物（テスト・生成物）は配布しない方針。テストは `test_*`、`*/test_*`、`config/opencode/tests` で除外する（skill の evals と同じ理屈）
+
 ## rcm コマンド一覧
 
 ユーザーがコマンドを忘れた場合、以下を参照して説明する（詳細: [rcm(7) tutorial](http://thoughtbot.github.io/rcm/rcm.7.html)）。
