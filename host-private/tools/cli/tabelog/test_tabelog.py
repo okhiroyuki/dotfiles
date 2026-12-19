@@ -112,6 +112,34 @@ DETAIL_HTML = '''<html><head>
 </body></html>'''
 
 
+class ShouldRefetchTest(unittest.TestCase):
+    """編集検出（一覧カセットの更新日 vs 既存記録）の判定。"""
+
+    def test_full_always_refetches(self):
+        item = {"bid": "B1", "update": "2026/12/19"}
+        old = {"bid": "B1", "update": "2026/12/19"}
+        self.assertTrue(tl.should_refetch(item, old, full=True))
+
+    def test_new_record_refetches(self):
+        item = {"bid": "B2", "update": "2026/12/19"}
+        self.assertTrue(tl.should_refetch(item, None, full=False))
+
+    def test_same_update_uses_cache(self):
+        item = {"bid": "B1", "update": "2026/12/19"}
+        old = {"bid": "B1", "update": "2026/12/19"}
+        self.assertFalse(tl.should_refetch(item, old, full=False))
+
+    def test_changed_update_refetches(self):
+        item = {"bid": "B1", "update": "2026/12/19"}
+        old = {"bid": "B1", "update": "2026/12/01"}
+        self.assertTrue(tl.should_refetch(item, old, full=False))
+
+    def test_missing_update_trusts_cache(self):
+        item = {"bid": "B1", "update": ""}
+        old = {"bid": "B1", "update": "2026/12/01"}
+        self.assertFalse(tl.should_refetch(item, old, full=False))
+
+
 class ParseCassettesTest(unittest.TestCase):
     def test_extract_fields(self):
         got = tl.parse_cassettes(CASSETTE_HTML)

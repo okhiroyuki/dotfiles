@@ -296,11 +296,37 @@ def merge_record(detail_rec, item):
     return rec
 
 
+def should_refetch(item, old_rec, full):
+    """詳細HTMLを取り直すかを決める。
+
+    full なら常に取り直す。既存記録がなければ新規なので取り直す。
+    それ以外は、一覧カセットの更新日が既存記録と違うとき（= 投稿が
+    編集されたとき）だけ取り直す。更新日が取れないカセットは既存の
+    キャッシュを信頼する。
+    """
+    if full or old_rec is None:
+        return True
+    new_upd = (item.get("update") or "").strip()
+    old_upd = (old_rec.get("update") or "").strip()
+    return bool(new_upd and old_upd and new_upd != old_upd)
+
+
 def cmd_fetch(args):
     data_dir = data_dir_of(args)
     raw = data_dir / "raw"
     (raw / "detail").mkdir(parents=True, exist_ok=True)
     print(f"データディレクトリ: {data_dir}", file=sys.stderr)
+
+    # 前回の raw から既存記録を出す（編集検出のため更新日を比較する）
+    old_by_bid = {}
+    old_reviews_path = raw / "reviews.json"
+    if old_reviews_path.exists():
+        try:
+            old_by_bid = {
+                r.get("bid"): r for r in json.loads(old_reviews_path.read_text("utf-8"))
+            }
+        except (json.JSONDecodeError, OSError) as e:
+            print(f"  既存 reviews.json を読めないため全件再取得します ({e})", file=sys.stderr)
 
     index, paging = fetch_index(args.user_id, args.interval)
     if paging:
@@ -313,10 +339,11 @@ def cmd_fetch(args):
 
     reviews = []
     n_new = 0
+    n_refetch = 0
     for i, item in enumerate(index, 1):
         bid = item["bid"]
         detail_path = raw / "detail" / f"{bid}.html"
-        if detail_path.exists() and not args.force:
+        if detail_path.exists() and not should_refetch(item, old_by_bid.get(bid), args.full):
             detail = None  # 既存HTMLから再パース
         else:
             if i > 1:
@@ -324,7 +351,10 @@ def cmd_fetch(args):
             url = f"{PC_BASE}/rvwr/{args.user_id}/rvwdtl/{bid}/"
             html_body = http_get(url, pc_detail_headers())
             detail_path.write_text(html_body, "utf-8")
-            n_new += 1
+            if old_by_bid.get(bid) is None:
+                n_new += 1
+            else:
+                n_refetch += 1
             detail = html_body
             print(f"  詳細 {i}/{len(index)}: {bid} 取得", file=sys.stderr)
         if detail is None:
@@ -338,7 +368,10 @@ def cmd_fetch(args):
     (raw / "reviews.json").write_text(
         json.dumps(reviews, ensure_ascii=False, indent=1), "utf-8"
     )
-    print(f"  完了: {len(reviews)} 件（新規取得 {n_new} 件）", file=sys.stderr)
+    print(
+        f"  完了: {len(reviews)} 件（新規取得 {n_new} 件、更新再取得 {n_refetch} 件）",
+        file=sys.stderr,
+    )
 
 
 # ---- export -------------------------------------------------------------------
@@ -508,9 +541,10 @@ def main():
     ap.add_argument("--data-dir", default=None, help="データディレクトリ（既定: ~/Documents/Default Project/tabelog-export）")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    p = sub.add_parser("fetch", help="全件取得して raw/ に保存")
+    p = sub.add_parser("fetch", help="raw/ を更新（既存rawがあるときは差分、--full で全件）")
     p.add_argument("--interval", type=float, default=DEFAULT_INTERVAL, help="リクエスト間隔秒（既定 1.0）")
-    p.add_argument("--force", action="store_true", help="既存の詳細HTMLも再取得")
+    p.add_argument("--full", "--force", dest="full", action="store_true",
+                   help="既存の詳細HTMLもすべて再取得する（旧 --force も受け付ける）")
     p.set_defaults(func=cmd_fetch)
 
     p = sub.add_parser("export", help="raw から CSV と MD を再生成")
