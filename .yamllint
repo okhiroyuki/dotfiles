@@ -15,8 +15,6 @@ rules:
     min-spaces-from-content: 1
   # dict/prh.yml は prh の js-yaml が --- （ドキュメント区切り）を読めないため付けていない。
   # document-start ルールのみ免除し、他のルールは検査する
-  # config/qmd/index.yml は qmd が書き換えるたびに --- なしで出力し直すため免除する
   document-start:
     ignore: |
       tools/textlint/dict/prh.yml
-      config/qmd/index.yml

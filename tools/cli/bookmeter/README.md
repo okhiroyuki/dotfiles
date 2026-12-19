@@ -15,7 +15,7 @@
 ## 使い方
 
 ```console
-# 全件取得して raw/books_read.json, raw/reviews.json を更新（約70リクエスト、50秒程度）
+# 全件取得して raw/books_read.json, raw/reviews.json を更新（既存 raw があるときは差分取り込み、--full で全件。約70リクエスト、50秒程度）
 $ bookmeter fetch
 
 # raw JSON から CSV と MD を再生成（既存の出力形式を再現）

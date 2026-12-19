@@ -58,7 +58,7 @@ re-run `mise run setup` so that the semble MCP server gets registered.
 
 ```zsh
 git pull
-rcup
+rcup -B private   # private machine. On work machines run plain `rcup`
 mise run setup
 ```
 
@@ -66,7 +66,8 @@ mise run setup
 machine (for example, a semble version bump updates both the CLI and the
 registered MCP server).
 
-On the private machine, run `rcup -B private` instead so that `host-private/` is used.
+`host-private/` (the private machine's config) is only used when `rcup` is run
+with `-B private`; see `~/.claude/rules/rcm.md` for the rcm host-tag mechanism.
 
 ## Make your own customizations
 

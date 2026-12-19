@@ -33,14 +33,17 @@
     見に行き `@opencode/plugin` が見つからなくなるため
 - opencode.jsonc の permission キーは、プラグインが登録するツールID(`tool: { <キー>: ... }` のキー)と完全一致させる
 - 設定変更は起動時にロードされるため、反映には opencode 自体の再起動が必要
-- 本体は standalone インストール(`~/.opencode/bin`、brew には入れない)。更新は次の 3 手順セット:
+- 本体は standalone インストール(`~/.opencode/bin`、brew には入れない)。初回は
+  `curl -fsSL https://opencode.ai/v2/install | bash`(OpenCode 2 の公式スクリプト)。更新は次の 3 手順セット:
   1. `opencode upgrade`
   2. `opencode service restart`(常駐サービスは再起動まで旧バージョンのまま。実行中セッションが
      中断されるため、セッションを閉じたあとに実行する)
   3. `cd ~/.config/opencode && npm install`(`@opencode/plugin` を本体バージョンに合わせる)
 - 版ずれチェックは毎日 9:00 の「OpenCode 版ずれチェック」automation(shell action、
   `scripts/check-opencode-drift.sh`)が担う。本体・サービス・runtime plugin の版がずれた、または
-  取得できないとき macOS 通知+非ゼロ終了で履歴に残る。更新・restart の自動実行はしない
+  取得できないとき macOS 通知+非ゼロ終了で履歴に残る。ずれ検知時は非破壊の 2 手順
+  （`opencode upgrade` と `@opencode/plugin` の npm update）を自動実行して再突合する。
+  service restart だけは自動化しない（セッション中断の影響が大きいため）
 - Desktop は brew cask(`opencode-desktop`)。アプリ内で自動更新されるため brew upgrade での管理は不要
 - automation の定義は `host-private/config/opencode/automations.json` で管理する。実体は opencode の
   DB にあるため、反映・新マシン構築時は `scripts/opencode-automations-sync.sh` を実行する
@@ -51,6 +54,15 @@
   - 「changedetection-stack 更新」automation は当該リポジトリの管轄で、automations.json には含めない
 - 新マシン構築時は `~/.config/opencode` に package.json(依存: `@opencode/plugin`)を作成し
   `npm install` を実行する。バージョンは `opencode --version` に合わせる
+- 新マシン構築チェックリスト（README の Install に含まれない部分）:
+  1. 本体 standalone install（上の curl コマンド）
+  2. `~/.config/opencode` に package.json + `npm install`
+  3. `~/.config/opencode/env/opencode.env` を手動作成（1Password 経由で source される。changedetection MCP の必須参照）
+  4. `~/.config/opencode/env/ntfy-topic` を手動作成（ntfy 通知のトピック名。無いと通知が黙って無効になる）
+  5. `scripts/opencode-automations-sync.sh`（TUI を開いた状態で実行する。shell action はセッション承認が要る）
+  6. Desktop は `brew install --cask opencode-desktop`（Brewfile に含まれる）
+  7. Claude Code 導入後に `mise run setup` を再実行（semble MCP 登録）
+  8. wiki 実データ（`~/Documents/llm-wiki`）は dotfiles 管理外のため、Time Machine 等から別途復元する
 - `mise.toml` の `@opencode/plugin` の pin は renovate が自動更新する(okhiroyuki/renovate-config)。
   runtime 側(`~/.config/opencode`)は本体更新の 3 手順セットの中で `npm install` により合わせる
 - crit は private 専用。`crit install opencode` の出力を `config/opencode/commands/crit.md` に

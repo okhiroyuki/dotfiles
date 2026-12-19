@@ -16,7 +16,7 @@ dig は二重に存在していた。(1)ローカル適応版(1問ずつ中継�
 ## 決定（2026-12-13）
 
 1. **Claude Code**: プラグイン dig@kuu-marketplace を有効化し、本家 `/dig:dig` を使う。ローカル適応版（skills/dig、agents/dig.md）を廃止する。
-2. **OpenCode**: 本家 v3.0.1 を `config/opencode/commands/dig.md` に vendoring する（AskUserQuestion は質問ツールに読み替え、TodoWrite は除去、context: fork は取らない。crit と同じ手法）。
+2. **OpenCode**: 本家 v3.0.1 を `host-private/config/opencode/commands/dig.md` に vendoring する（AskUserQuestion は質問ツールに読み替え、TodoWrite は除去、context: fork は取らない。crit と同じ手法）。
 3. **rules を本家の挙動に書き換える**: thinking.md（中継方式→dig が質問ツールで直接質問。決定は dig がプランファイルに書き戻す。書き戻し先がないときは Dig Summary をチャットで示す）、review.md（採否質問は dig コマンドの手順に渡し、番号・記号・書き換え案・推奨印の指示を渡す側に移す）、writing.md・workflow.md（/dig → /dig:dig）。
 4. **追随ずれの検知**: 「上流スキルずれチェック（毎日9:15）」automation を追加（scripts/check-upstream-skill-drift.sh）。dig は上流ファイルのハッシュ基準との比較（vendoring 先は読み替えが入るため local 直接比較は使えない）、crit は CLI 版 vs GitHub latest。反映は手動。
 

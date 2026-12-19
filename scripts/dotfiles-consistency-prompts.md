@@ -11,7 +11,7 @@ OpenCode automation「dotfiles整合性点検」が explore サブエージェ�
 - OpenCode インストーラが `opencode.jsonc`（rcup リンク先）に追記する構造は既知・注意書きあり
 - tools/cli/qmd は mise shim 対策のラッパで、PATH は zsh/configs/post/mise.zsh の precmd が維持する
 - scapple・bpmn-open は `pnpm add -g .` でのグローバルインストールを意図する
-- ryuzee corpus のディレクトリリンクは ADR-035 で意図的に rcup 管理外にしたもの
+- ryuzee・bookmeter・tabelog の corpus ディレクトリリンクは `rcrc` の SYMLINK_DIRS（`*references/corpus`）で rcup 管理下に配布される（`7bc9737`。個別366件をディレクトリリンク1本に統一）
 - tools/README.md の extensions 節・CLI 表、ルート README の `mise run test` 内訳、zshenv の未来形コメント、scapple/bpmn-open README の cwd 記述、mise.toml の lint:text の `../../agents/**` は点検で把握済み（修正未着手）
 
 ## 1. 文書と実装の乖離

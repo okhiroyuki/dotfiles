@@ -25,6 +25,7 @@ rcm（rcup）を維持し、chezmoi への移行は保留する。実施した�
 
 1. `EXCLUDES` に `*references/corpus*`、`*__pycache__*`、`qmd-blog-draft.md` を追加した
 2. `~/.claude/skills/ryuzee-agile-advisor/references/corpus` を、dotfiles 側の実ディレクトリへのディレクトリシンボリックリンク 1 本に置き換えた。このリンクは rcup の管理外なので、再作成や削除の対象にならない
+   （追記 2026-12-20: その後 `7bc9737` で `SYMLINK_DIRS="*references/corpus"` を導入し、corpus のディレクトリリンクは rcup 管理下になった。EXCLUDES の `*references/corpus*` も現行 rcrc には存在しない。初回の意図——リンク1本で済む構成——は変わっていない）
 3. ホーム側の `.pyc` リンク 5 件と `~/.qmd-blog-draft.md` を削除した
 4. `~/.crit.config.json` は crit が読む設定として残した
 
