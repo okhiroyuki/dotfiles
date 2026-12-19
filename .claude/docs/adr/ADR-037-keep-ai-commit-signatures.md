@@ -23,7 +23,8 @@ status: accepted
 
 - フックの署名検査（`AI_SIGNATURES` と `signature_violations`）を削除した。フックは引き続き書式（プレフィックス・日本語・50文字以内）だけを検査する。
 - 作者名の変更は行っていない。同日のAIコミットで確認した結果、Claude Code の署名（`Co-Authored-By: Claude …`）は付く一方、OpenCode は既定で署名を付けないことが分かった。
-- OpenCode のコミットでも帰属を残すため、`claude/rules/git.md` に署名規則を追加した。当初は `noreply@opencode.ai` としたが、GitHub アカウントに紐づかないためアイコンが出ない。OpenCode 製品の Organization（`opencode-ai`、ID 208539476）に紐づく `<208539476+opencode-ai@users.noreply.github.com>` 形式に変更し、共作成者にアイコンとリンクが付くようにした。
+- OpenCode のコミットでも帰属を残すため、`claude/rules/git.md` に署名規則を追加した。共作成者のメールは OpenCode チームが issue #43358(anomalyco/opencode)で案内した公式 bot アカウント `opencode-agent[bot]` に紐づく `<opencode-agent[bot]@users.noreply.github.com>` とした。
+- 実測では、GitHub の共作成者解決はユーザーアカウントの登録メールのみが対象で、org の noreply アドレスはアイコン・リンクなし(名前テキストと既定アイコン)に留まる。Claude は `noreply@anthropic.com` が `claude` アカウントに登録済みのためアイコンが出る。org 形式 `208539476+opencode-ai@...` も解決されなかった。
 
 ## 運用上の注意
 
