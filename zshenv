@@ -56,8 +56,11 @@ if [ -d "$HOME/dotfiles/host-private/tools/cli/tabelog" ]; then
   esac
 fi
 
-[[ -f ~/.zsh/configs/mise-shims.zsh ]] && source ~/.zsh/configs/mise-shims.zsh
+# pnpm.zsh を先に読む。prepend の後勝ちのため、mise-shims.zsh を後に読むと shims が
+# 先頭に来る。非対話シェル（hook・スクリプトの subprocess）で pnpm を呼ぶときも mise の
+# pin に解決させるための順序である。scapple・bpmn-open は shim が無いので PNPM_HOME/bin で解決される
 [[ -f ~/.zsh/configs/pnpm.zsh ]] && source ~/.zsh/configs/pnpm.zsh
+[[ -f ~/.zsh/configs/mise-shims.zsh ]] && source ~/.zsh/configs/mise-shims.zsh
 
 # qmd — LLM向けローカル検索CLI（tools/cli/qmd）。
 # mise shim はアクティブ node が qmd を提供しないと失敗するため、

@@ -63,6 +63,10 @@ run = "pnpm install && pnpm run build && pnpm add -g ."
 description = "bpmn-openのテストを実行する"
 run = "pnpm --filter bpmn-open test"
 
+[tasks."test:bookmeter"]
+description = "bookmeter CLIのテストを実行する（オフライン）"
+run = "python3 tools/cli/bookmeter/test_bookmeter.py"
+
 [tasks."install:bpmn-open"]
 description = "bpmn-openをグローバルコマンドとしてインストールする"
 dir = "tools/cli/bpmn-open"
@@ -110,6 +114,7 @@ description = "全テストを実行する"
 depends = [
   "test:scapple",
   "test:bpmn-open",
+  "test:bookmeter",
   "test:llm-wiki",
   "test:opencode-plugin",
   "test:claude-hooks",

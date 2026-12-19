@@ -19,6 +19,11 @@ live=$("$opencode_bin" api get /api/experimental/automation 2>/dev/null) || {
     exit 1
 }
 
+[ -r "$definitions" ] || {
+    printf 'error: 定義ファイルが読めない: %s\n' "$definitions"
+    exit 1
+}
+
 # 親セッションを確保する(無ければ作る。作り直しても自動化は壊れないが履歴は分かれる)
 encoded_title=$("$jq_bin" -rn --arg title "$parent_title" '$title | @uri')
 parent=$("$opencode_bin" api get "/api/session?search=$encoded_title&limit=50" 2>/dev/null |

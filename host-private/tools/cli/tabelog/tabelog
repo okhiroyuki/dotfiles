@@ -538,7 +538,7 @@ def cmd_stats(args):
 def main():
     ap = argparse.ArgumentParser(description="食べログの自分の投稿を取得・出力するCLI")
     ap.add_argument("--user-id", default=DEFAULT_USER_ID, help=f"レビュアーID（既定: {DEFAULT_USER_ID}）")
-    ap.add_argument("--data-dir", default=None, help="データディレクトリ（既定: ~/Documents/Default Project/tabelog-export）")
+    ap.add_argument("--data-dir", default=None, help=f"データディレクトリ（既定: {DEFAULT_DATA_DIR}）")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("fetch", help="raw/ を更新（既存rawがあるときは差分、--full で全件）")

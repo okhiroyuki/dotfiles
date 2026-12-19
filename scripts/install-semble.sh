@@ -44,3 +44,11 @@ else
     # -e は可変長引数なので、-- で区切ってから起動コマンドを書く。
     claude mcp add semble -s user -e "SEMBLE_MODEL_NAME=$semble_model" -- uvx --from "semble[mcp]==$SEMBLE_PIN" semble
 fi
+
+# 正規化モデルのパスは zshenv が独立に決めている（zshenv はこのスクリプトより先に読まれ、
+# 変数を共有できない）。出力先を変えて zshenv を追従させないと、zshenv は存在チェックに
+# 失敗して意味検索が静かに基底モデルへフォールバックする。変え忘れをここで防ぐ。
+zshenv_file="$HOME/dotfiles/zshenv"
+if [ -f "$zshenv_file" ] && ! grep -Fq "local/share/semble/models/bekko-static-embedding-v1-normalized" "$zshenv_file"; then
+    echo "警告: 正規化モデルの出力先が zshenv の bekko パスと一致しません。zshenv を追従させてください" >&2
+fi

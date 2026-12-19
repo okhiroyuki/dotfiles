@@ -40,9 +40,28 @@ DEFAULT_THRESHOLD = 400
 JAPANESE_CHAR = re.compile(r"[぀-ヿ一-鿿]")
 TARGET_SUFFIXES = (".md", ".markdown")
 STATE_DIR = ".doc-review"
+def _llm_wiki_root():
+    """wiki の保存先(root)を llm-wiki の設定から読む。単一ソースは config.toml で、
+    qmd 生成(scripts/gen-qmd-config.sh)と同じ方針。読めないときは既定値にフォールバックする。"""
+    default = Path("~/Documents/llm-wiki").expanduser().resolve()
+    config = Path(
+        os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
+    ) / "llm-wiki" / "config.toml"
+    try:
+        for line in config.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line.startswith("root") and "=" in line:
+                val = line.partition("=")[2].strip().strip('"').strip("'")
+                if val:
+                    return Path(val).expanduser().resolve()
+    except OSError:
+        pass
+    return default
+
+
 # レビュー提案の対象外にするディレクトリ。llm-wiki の記録は判断のメモであり、
 # 5 レビュアーによる推敲対象の文書ではない。
-LLM_WIKI_ROOT = Path("~/Documents/llm-wiki").expanduser().resolve()
+LLM_WIKI_ROOT = _llm_wiki_root()
 STATE_HOOK = Path(__file__).with_name("doc-review-state.py")
 # crit のデータ置き場（crit の -o の既定値）。テストでは環境変数で差し替える。
 DEFAULT_CRIT_DIR = "~/.crit"

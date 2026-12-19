@@ -14,6 +14,10 @@ TEXTLINT_DIR="$HOME/dotfiles/tools/textlint"
 # 一時的に黙らせたいときの逃げ道。英語中心のリポジトリなどで使う。
 [ "${TEXTLINT_AI_WORDS_SKIP:-0}" = "1" ] && exit 0
 
+# jq も入力解析に要る。node と同じく fail open するが、ここで明示しておかないと
+# jq 欠落時に検出が完全に無効化されることが原因から分からない
+command -v jq >/dev/null 2>&1 || exit 0
+
 file_path=$(jq -r '.tool_input.file_path // empty' 2>/dev/null)
 [ -n "$file_path" ] || exit 0
 [ -f "$file_path" ] || exit 0

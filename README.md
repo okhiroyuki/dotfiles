@@ -84,7 +84,7 @@ mise run setup      # enable the git hooks (pre-commit: lint, pre-push: test)
 mise run check      # everything CI runs (lint + test)
 mise run lint       # dprint / yamllint / shellcheck / actionlint
 mise run fmt        # apply dprint formatting
-mise run test       # 全テスト（scapple / bpmn-open / llm-wiki / OpenCodeプラグイン / Claudeフック / レビュー検証 / install-semble）
+mise run test       # 全テスト（scapple / bpmn-open / bookmeter / llm-wiki / OpenCodeプラグイン / Claudeフック / レビュー検証 / install-semble）
 ```
 
 CI (`.github/workflows/check.yml`) simply runs `mise run check`.
