@@ -6,4 +6,5 @@
 # なお `git config --global` は include 先（~/.gitconfig.local）ではなくこのリンク元（~/.gitconfig）
 # に書く仕様である。マシン別・コミットしたくない上書きは ~/.gitconfig.local 側に置く。
 [tools]
+gitleaks = "8.30.1"
 node = "26.15.1"
