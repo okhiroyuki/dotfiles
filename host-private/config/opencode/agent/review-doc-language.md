@@ -1,7 +1,7 @@
 ---
 description: japanese-tech-writingの必須4規則に限って日本語技術文書をレビューする読み取り専用エージェント
 mode: subagent
-model: opencode-go/gpt-6-luna
+model: opencode-go/glm-5.3-flash
 permission:
   bash: deny
   edit: deny

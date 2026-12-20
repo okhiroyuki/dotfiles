@@ -1,7 +1,7 @@
 ---
 description: 複数の文書レビュー結果を統合して最終レポートを作る読み取り専用エージェント
 mode: subagent
-model: opencode-go/gpt-6-luna
+model: opencode-go/glm-5.3-flash
 permission:
   bash: deny
   edit: deny

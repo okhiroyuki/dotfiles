@@ -1,7 +1,7 @@
 ---
 description: コード変更のセキュリティ問題をレビューする読み取り専用エージェント
 mode: subagent
-model: opencode-go/gpt-6-luna
+model: opencode-go/glm-5.3-flash
 permission:
   read: allow
   edit: deny
