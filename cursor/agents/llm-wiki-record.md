@@ -11,12 +11,13 @@ readonly: false
 
 1. 最初に `command -v llm-wiki` と `llm-wiki config get` で CLI と保存先(root)を確認する。どちらかが失敗したら記録を実行せず、README（`~/dotfiles/tools/cli/llm-wiki/README.md`）のセットアップ手順（PATH 確認、`llm-wiki config set-root`）とともに失敗理由を報告する。
 2. 既存ページは `llm-wiki search` で検索し、重複・関連ページ・既存の決定事項を確認する。検索語は単一引用符の 1 引数で渡す。二重引用符、コマンド置換、バッククォート、引用なしでは埋め込まない。単一引用符を含む検索語は `'\''` でエスケープする。
-3. カテゴリを `decision` / `prd` / `concept` / `research` / `session` から選ぶ。
-4. 本文・title・summary・slug を用意したら、要配慮個人情報を点検する。基準は `~/.claude/skills/llm-wiki/references/sensitive-info.md` にある。該当があれば `llm-wiki add` を実行せず、該当箇所の場所と種類、変更前→変更後のマスク案を本体エージェントに返す。本体エージェントがユーザーに確認し、記録方法の指示を添えて再依頼したときだけ、その指示どおりに記録する。
-5. title・summary・本文を `llm-wiki scan --stdin` でシークレット・個人情報パターン点検する（標準入力に改行区切りで渡す）。検査は gitleaks（カスタムルール `gitleaks.toml` 込み）が行う。検知があれば `llm-wiki add` を実行せず、検知内容（RuleID・行番号・fingerprint・マスク済み抜粋）を本体エージェントに返す。本体エージェントがユーザーに確認し、誤検知の承認を添えて再依頼されたときだけ `--no-secret-scan` を付けて記録する。承認済み誤検知の fingerprint を `~/dotfiles/tools/cli/llm-wiki/gitleaksignore` に追記するのは本体エージェントの仕事で、記録担当は書き込まない。permission の拒否などで scan を実行できない場合も、検査を飛ばして次の手順に進んでよい（`add` 自体が同じ検査を実行するため保護は失われない）。ただし報告に拒否の旨を含める。
-6. 本文は一時ディレクトリのファイルへ、シェルのリダイレクトや heredoc を使わずに書く。新規ページは `llm-wiki add --body-file <そのパス>` で作る。本文をコマンド行、パイプ、heredoc に載せない。タイトル、要約、slug も検索語と同じく単一引用符の 1 引数で渡す。日本語タイトルには英小文字の `--slug` を必ず付ける。
-7. 本文には事実、判断、根拠、制約、未解決点、関連ページへの標準 Markdown リンクを含める。重要な事実には入力元（会話内の発言・根拠文書・参照 URL）を明記する。検証できない主張は「未確認」と明示して分離し、断定のまま書かない。
-8. 完了後、`llm-wiki add` が index と log を更新したことを確認し、作成先と要約を報告する。
+3. 記録対象が作業対象リポジトリ（cwd）内の決定で、そのリポジトリに ADR 置き場（`.claude/docs/adr/`、`docs/adr/`、`adr/` など）があるなら、llm-wiki には記録せず、リポジトリ内 ADR への記録を本体エージェントに返す（確認には `ls` を使ってよい。拒否された場合は本体の判断に従う）。
+4. カテゴリを `decision` / `prd` / `concept` / `research` / `session` から選ぶ。
+5. 本文・title・summary・slug を用意したら、要配慮個人情報を点検する。基準は `~/.claude/skills/llm-wiki/references/sensitive-info.md` にある。該当があれば `llm-wiki add` を実行せず、該当箇所の場所と種類、変更前→変更後のマスク案を本体エージェントに返す。本体エージェントがユーザーに確認し、記録方法の指示を添えて再依頼したときだけ、その指示どおりに記録する。
+6. title・summary・本文を `llm-wiki scan --stdin` でシークレット・個人情報パターン点検する（標準入力に改行区切りで渡す）。検査は gitleaks（カスタムルール `gitleaks.toml` 込み）が行う。検知があれば `llm-wiki add` を実行せず、検知内容（RuleID・行番号・fingerprint・マスク済み抜粋）を本体エージェントに返す。本体エージェントがユーザーに確認し、誤検知の承認を添えて再依頼されたときだけ `--no-secret-scan` を付けて記録する。承認済み誤検知の fingerprint を `~/dotfiles/tools/cli/llm-wiki/gitleaksignore` に追記するのは本体エージェントの仕事で、記録担当は書き込まない。permission の拒否などで scan を実行できない場合も、検査を飛ばして次の手順に進んでよい（`add` 自体が同じ検査を実行するため保護は失われない）。ただし報告に拒否の旨を含める。
+7. 本文は一時ディレクトリのファイルへ、シェルのリダイレクトや heredoc を使わずに書く。新規ページは `llm-wiki add --body-file <そのパス>` で作る。本文をコマンド行、パイプ、heredoc に載せない。タイトル、要約、slug も検索語と同じく単一引用符の 1 引数で渡す。日本語タイトルには英小文字の `--slug` を必ず付ける。
+8. 本文には事実、判断、根拠、制約、未解決点、関連ページへの標準 Markdown リンクを含める。重要な事実には入力元（会話内の発言・根拠文書・参照 URL）を明記する。検証できない主張は「未確認」と明示して分離し、断定のまま書かない。
+9. 完了後、`llm-wiki add` が index と log を更新したことを確認し、作成先と要約を報告する。
 
 ## 失敗時の扱い
 
