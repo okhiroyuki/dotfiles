@@ -36,6 +36,13 @@ fi
 
 mkdir -p "$(dirname "$out")"
 
+# config/qmd/index.yml を EXCLUDES に入れる前の rcup が張ったリンク
+# (~/.config/qmd/index.yml → リポジトリの config/qmd/index.yml)は rcup が消さない。
+# 残っていると生成物がリンクをたどってリポジトリ内に書かれるため、外してから実ファイルとして書く。
+if [[ -L "$out" ]]; then
+    rm "$out"
+fi
+
 if [[ -f "$private_template" ]]; then
     sed "s|%%HOME%%|$HOME|g; s|%%WIKI_ROOT%%|$wiki_root|g" "$template" |
         awk -v private="$private_template" '
