@@ -15,8 +15,9 @@
 - ホームへのリンクは rcm が張る。手動で `ln -s` しない
 - 直下のファイルは `~/.<名前>` に、`config/<アプリ>/` 配下は `~/.config/<アプリ>/` に対応する
   - 例: `host-private/config/opencode/opencode.jsonc` → `~/.config/opencode/opencode.jsonc`
-- rcrc の EXCLUDES(README.md, LICENSE, mise.toml, tools/* など)はリンク対象外のメタファイル
+- rcrc の EXCLUDES(README.md, LICENSE, mise.toml, tools/*, tests など)はリンク対象外のメタファイル
   - ルート直下にメタファイル(ドキュメント・CI 設定など)を追加したら EXCLUDES への追加を忘れない
+  - `tests` フォルダはパスによらず名前で除外する(テスト類は配布しない方針)
 - `~/.config/<アプリ>` 側に node_modules などの追跡対象外ファイルが必要な場合(opencode など)は、
   `~/.config` 側を実ディレクトリにして、rcm に配下を個別シムリンクさせる
   - package.json・lock ファイル・node_modules はリポジトリにコミットしない

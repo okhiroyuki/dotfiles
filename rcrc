@@ -1,4 +1,4 @@
-EXCLUDES="dprint.json LICENSE README.md AGENTS.md renovate.json tools/* scripts/* claude/skills/*/evals claude/review *__pycache__* *node_modules* test_* */test_* config/opencode/tests Brewfile* mise.toml lefthook.yml local config/qmd/index.yml* pnpm-workspace.yaml package.json pnpm-lock.yaml Library"
+EXCLUDES="dprint.json LICENSE README.md AGENTS.md renovate.json tools/* scripts/* claude/skills/*/evals claude/review *__pycache__* *node_modules* test_* */test_* tests Brewfile* mise.toml lefthook.yml local config/qmd/index.yml* pnpm-workspace.yaml package.json pnpm-lock.yaml Library"
 SYMLINK_DIRS="*references/corpus"
 DOTFILES_DIRS="$HOME/dotfiles/local $HOME/dotfiles"
 COPY_ALWAYS="config/opencode/plugins/*"
