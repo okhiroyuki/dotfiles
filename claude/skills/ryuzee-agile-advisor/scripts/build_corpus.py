@@ -9,6 +9,7 @@
 標準ライブラリのみ使用。所要時間は未取得記事数に比例する（0.5 秒間隔で巡回）。
 """
 import html
+import json
 import re
 import sys
 import time
@@ -59,6 +60,20 @@ def to_text(fragment: str) -> str:
     return "\n".join(out).strip()
 
 
+def render(row: dict[str, str], title: str, text: str) -> str:
+    """corpus の 1 記事分の Markdown を返す。
+
+    フロントマターの値は json.dumps でクォートする。クォートしないと、タイトルに
+    「: 」や「#」を含む記事で YAML が壊れ、qmd がメタデータ付き検索から外す。
+    JSON の文字列は YAML の二重引用符スカラーとしてそのまま読める。
+    """
+    fm = "".join(
+        f"{k}: {json.dumps(row[k], ensure_ascii=False)}\n"
+        for k in ("title", "date", "url", "tags")
+    )
+    return f"---\n{fm}---\n\n# {title}\n\n{text}\n"
+
+
 def main() -> int:
     force = "--force" in sys.argv[1:]
     rows: list[dict[str, str]] = []
@@ -80,11 +95,7 @@ def main() -> int:
             fail += 1
             time.sleep(DELAY)
             continue
-        md = (
-            f"---\ntitle: {r['title']}\ndate: {r['date']}\nurl: {r['url']}\n"
-            f"tags: {r['tags']}\n---\n\n# {title}\n\n{text}\n"
-        )
-        (CORPUS / f"{r['id']}.md").write_text(md, encoding="utf-8")
+        (CORPUS / f"{r['id']}.md").write_text(render(r, title, text), encoding="utf-8")
         ok += 1
         if i % 50 == 0:
             print(f"{i}/{len(todo)} (ok={ok}, fail={fail})", file=sys.stderr)
