@@ -37,11 +37,17 @@ abnormal=$(printf '%s' "$live" | "$jq_bin" -r '
     (.data[]? // .[])
     | select(.name != $self)
     | select((.lastOutcome // "") != "fired")
-    | .name' | wc -l | tr -d ' ')
+    | .name' --arg self "$self_name" | wc -l | tr -d ' ')
 total=$(printf '%s' "$live" | "$jq_bin" -r '
     (.data[]? // .[])
     | select(.name != $self)
-    | .name' | wc -l | tr -d ' ')
+    | .name' --arg self "$self_name" | wc -l | tr -d ' ')
+
+# jq の失敗や0件のときは送らずに終える(誤った内容のメールを防ぐ)
+[ -n "$rows" ] && [ "$total" -gt 0 ] || {
+    printf 'error: 集計結果が空のためメールを送らない\n'
+    exit 1
+}
 
 body="各automationの直近実行結果です。要確認は ${abnormal} 件です。
 
