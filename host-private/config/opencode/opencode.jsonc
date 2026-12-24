@@ -146,7 +146,19 @@
       "rtk read ~/.ssh/*": "deny",
       "rtk read *.env*": "deny",
       "git diff --no-index*": "deny",
-      "git diff*--no-index*": "deny"
+      "git diff*--no-index*": "deny",
+      "gwscli version": "allow",
+      "gwscli auth status*": "allow",
+      "gwscli calendar list_*": "allow",
+      "gwscli calendar get_*": "allow",
+      "gwscli calendar search_*": "allow",
+      "gwscli calendar suggest_*": "allow",
+      "gwscli gmail get_*": "allow",
+      "gwscli gmail list_*": "allow",
+      "gwscli gmail search_*": "allow",
+      "gwscli drive list_*": "allow",
+      "gwscli drive get_*": "allow",
+      "gwscli tasks list_*": "allow"
     }
   },
   "shell": "zsh",
