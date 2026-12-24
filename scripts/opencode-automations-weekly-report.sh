@@ -19,25 +19,35 @@ live=$("$opencode_bin" api get /api/experimental/automation 2>/dev/null) || {
 }
 
 rows=$(printf '%s' "$live" | "$jq_bin" -r '
+    def status:
+        if (.lastOutcome // "") == "fired" then "正常"
+        elif (.lastOutcome // "") == "" then "未実行"
+        else
+            .lastOutcome +
+            (if ((.lastOutput // "") != "") then
+                "（" + ((.lastOutput | gsub("[\\r\\n]+"; " ") | gsub("^ +| +$"; "")) | .[0:80]) + "）"
+            else "" end)
+        end;
     (.data[]? // .[])
     | select(.name != $self)
-    | [ .name,
-        (.lastRunAt // "未実行"),
-        (.lastOutcome // "未実行"),
-        ((.lastOutput // "") | gsub("[\\r\\n]+"; " ") | .[0:160]) ]
-    | join(" | ")' --arg self "$self_name")
+    | "- \(.name | sub("（[^）]*）$"; "")): \(status)"
+    ' --arg self "$self_name")
 
-abnormal=$(printf '%s\n' "$rows" | awk -F' \\| ' '
-    $3 == "failed" || $3 == "late" || $3 == "skipped" ||
-    $3 == "disabled" || $3 == "expired" || $3 == "未実行" { n++ } END { print n + 0 }')
-total=$(printf '%s\n' "$rows" | wc -l | tr -d ' ')
+abnormal=$(printf '%s' "$live" | "$jq_bin" -r '
+    (.data[]? // .[])
+    | select(.name != $self)
+    | select((.lastOutcome // "") != "fired")
+    | .name' | wc -l | tr -d ' ')
+total=$(printf '%s' "$live" | "$jq_bin" -r '
+    (.data[]? // .[])
+    | select(.name != $self)
+    | .name' | wc -l | tr -d ' ')
 
-body="状況: 各automationの直近実行結果。全 ${total} 件のうち、結果が failed・late・skipped など、または未実行のものが ${abnormal} 件。
+body="各automationの直近実行結果です。要確認は ${abnormal} 件です。
 
-名前 | 最終実行 | 結果 | 出力の先頭
 ${rows}
 
-対処: 結果列が failed・late・skipped・disabled・expired・未実行 の行は、対話セッションで原因を確認してください。正常(fired)の行に対応は不要です。"
+対処: 正常以外（failed・late・skipped・disabled・expired・未実行）の項目は、対話セッションで原因を確認してください。"
 
 if ! "$gwscli_bin" gmail send_message \
     --to "$email_to" \
