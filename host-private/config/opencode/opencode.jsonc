@@ -39,7 +39,6 @@
     "todowrite": "allow",
     "question": "allow",
     "ax": "allow",
-    "ntfy": "allow",
     "parse": "allow",
     "semble_search": "allow",
     "semble_find_related": "allow",
@@ -156,6 +155,8 @@
       "gwscli gmail get_*": "allow",
       "gwscli gmail list_*": "allow",
       "gwscli gmail search_*": "allow",
+      "gwscli gmail send_message": "allow",
+      "gwscli gmail send_message *": "allow",
       "gwscli drive list_*": "allow",
       "gwscli drive get_*": "allow",
       "gwscli tasks list_*": "allow"

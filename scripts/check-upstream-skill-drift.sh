@@ -1,6 +1,6 @@
 #!/bin/sh
 # vendoring した上流スキル・CLI の追随ずれを検出する
-# (毎日の shell action automation から呼ぶ。macOS 通知とスマホ(ntfy)通知と履歴の
+# (毎日の shell action automation から呼ぶ。macOS 通知とメール連絡と履歴の
 #  exit code が検出手段)
 # 検出対象:
 #   dig  : 上流 fumiya-kume/claude-code の dig コマンドの更新。
@@ -13,21 +13,25 @@
 # shellcheck disable=SC2016  # jq プログラム内の $ は jq 変数で、シェル展開しない
 set -u
 
+email_to="ok.okada.hiroyuki@gmail.com"
+
 notify() {
     /usr/bin/osascript -e "display notification \"$1\" with title \"上流スキルずれ\"" >/dev/null 2>&1
 }
 
-# 完了結果をスマホ(ntfy)に通知する。失敗しても監視の exit code は変えない
-# プレーンテキストで送り、ok は priority low(無音)、異常は high にする
-notify_phone() {
-    priority=$1
-    marker=$2
-    message=$3
-    topic=$(cat "${HOME}/.config/opencode/env/ntfy-topic" 2>/dev/null) || return 0
-    [ -n "$topic" ] || return 0
-    /usr/bin/curl -fsS -m 10 -H "Title: Upstream skill drift check" \
-        -H "Priority: ${priority}" \
-        -d "${marker} ${message}" "https://ntfy.sh/${topic}" >/dev/null 2>&1 || true
+# 結果をメールに連絡する。送信失敗は監視の exit code を変えない(macOS 通知が併用経路)
+# 問題なしはメールしない。連絡は「手動での反映が必要」「取得失敗」のときだけ
+notify_email() {
+    subject=$1
+    body=$2
+    gwscli_bin="${HOME}/.local/share/mise/shims/gwscli"
+    [ -x "$gwscli_bin" ] || gwscli_bin=$(command -v gwscli)
+    if ! "$gwscli_bin" gmail send_message \
+        --to "$email_to" \
+        --subject "$subject" \
+        --body "$body" </dev/null >/dev/null 2>&1; then
+        printf 'warn: メール連絡の送信に失敗\n'
+    fi
 }
 
 baselines_dir="$(dirname "$0")/upstream-drift"
@@ -43,7 +47,9 @@ drift=""
 dig_raw=$(curl -fsSL "$dig_url" 2>/dev/null) || dig_raw=""
 if [ -z "$dig_raw" ]; then
     notify "dig の取得失敗"
-    notify_phone "high" "🚨" "dig の取得失敗"
+    notify_email "[OpenCode] 上流スキルずれ: dig の取得失敗" "状況: 上流 fumiya-kume/claude-code の dig/commands/dig.md が取得できませんでした(ネットワーク断または URL 変更)。
+
+対処: 対話セッションでネットワークと上流リポジトリを確認してください。URL が変わっていれば ~/dotfiles/scripts/check-upstream-skill-drift.sh の dig_url を更新します。"
     printf 'error: dig の取得失敗\n'
     exit 1
 fi
@@ -64,7 +70,9 @@ crit_local=$(crit --version 2>/dev/null | sed -n 's/^crit \([0-9.]*\).*/\1/p')
 crit_latest=$(curl -fsSL "$crit_latest_url" 2>/dev/null | "$jq_bin" -r '.tag_name // empty' | sed 's/^v//')
 if [ -z "$crit_local" ] || [ -z "$crit_latest" ]; then
     notify "crit の版の取得失敗"
-    notify_phone "high" "🚨" "crit の版の取得失敗 local=${crit_local} latest=${crit_latest}"
+    notify_email "[OpenCode] 上流スキルずれ: crit の版の取得失敗" "状況: crit CLI の版が取得できませんでした。local=${crit_local} latest=${crit_latest}
+
+対処: 対話セッションで crit コマンドの存在と GitHub Releases (tomasz-tomczyk/crit) への到達性を確認してください。"
     printf 'error: crit の版の取得失敗 local=%s latest=%s\n' "$crit_local" "$crit_latest"
     exit 1
 fi
@@ -74,10 +82,13 @@ fi
 
 if [ -n "$drift" ]; then
     notify "$drift"
-    notify_phone "high" "🚨" "上流ずれ: ${drift}"
+    notify_email "[OpenCode] 上流スキルずれ: 反映が必要" "状況: ${drift}
+
+対処: 対話セッションで次の反映を行ってください。
+- dig: 上流の差分を確認して vendoring 先に反映したあと、基準を更新する(基準ファイル ~/dotfiles/scripts/upstream-drift/dig.sha256 を削除してこの監視を 1 回実行する)
+- crit: 「brew upgrade crit」で更新する(基準は自動で追従)"
     printf 'drift: %s\n' "$drift"
     exit 1
 fi
 
-notify_phone "low" "✅" "問題なし (crit ${crit_local})"
 printf 'ok: 上流と一致(crit %s)\n' "$crit_local"
