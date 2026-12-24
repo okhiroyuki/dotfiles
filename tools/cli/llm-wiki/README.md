@@ -78,6 +78,8 @@ qmd embed
 | `llm-wiki add ...`                                                                                 | ページを新規作成し、`_index.md`/`_log.md` を更新する                                                                                |
 | `llm-wiki log "<msg>"`                                                                             | `_log.md` に1行追記する                                                                                                             |
 | `llm-wiki scan --stdin \| --body-file <path>`                                                      | シークレットと個人情報パターンを gitleaks（カスタムルール込み）で検査する。書き込みはしない                                         |
+| `llm-wiki backup [--dest <dir>]`                                                                   | root 全体を tar.gz にする                                                                                                           |
+| `llm-wiki restore <archive> [--to <dir>]`                                                          | backup で作った tar.gz を展開する                                                                                                   |
 
 ### `llm-wiki search` の検索エンジン
 
@@ -105,6 +107,21 @@ semble の BM25 は英数字の語しか索引しないため、「ラック」�
 - `_index.md` と `_log.md` は全ページの語を含むため、一致として数えない。
 
 複数語のクエリでは、検索エンジンの順位をそのまま返す。`--format text` では semble の出力をそのまま返す。複数語では語ごとの一致が多くのページに当たり、意味検索で上位に来たページを押しのけてしまうためである。
+
+### PC の移行（`backup` / `restore`）
+
+ウィキを新しい PC に移す手順は次のとおりである。
+
+1. 旧 PC で `llm-wiki backup` を実行する。`~/Documents/llm-wiki-backups/llm-wiki-<日時>.tar.gz` ができる。
+2. アーカイブを新 PC に移す。アーカイブは暗号化されていないので、業務資料と同じ扱いで運ぶ。
+3. 新 PC で `llm-wiki restore <アーカイブのパス>` を実行する。展開先は設定されている root である。
+4. 「qmd の設定」の手順で検索索引を作り直す。
+
+アーカイブには、`.git`、`raw/`、未コミットと未追跡のファイルも入る。除くのは `.DS_Store` だけである。
+
+`restore` は、展開先に中身があるときは何も書かずに終わる。root が未設定の PC では `--to <dir>` で展開先を指定し、展開後に `llm-wiki config set-root <dir>` を実行する。
+
+アーカイブを旧 PC に置いたままでは、PC の故障や紛失には備えられない。
 
 ### `llm-wiki add`
 

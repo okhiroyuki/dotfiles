@@ -779,5 +779,71 @@ class RealGitleaksTest(WikiFixture):
         self.assertTrue((self.root / "wiki" / "Concepts" / "allowed.md").exists())
 
 
+class BackupRestoreTest(WikiFixture):
+    def backup(self):
+        dest = self.base / "backups"
+        r = self.run_cli("backup", "--dest", str(dest))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        archives = list(dest.iterdir())
+        self.assertEqual(len(archives), 1, archives)  # .partial が残らない
+        return archives[0]
+
+    def test_roundtrip_keeps_all_files(self):
+        for rel in ("raw/doc.pdf", ".git/objects/ab/cd", "secret/memo.md"):
+            p = self.root / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(rel.encode())
+        (self.root / ".git" / "objects" / "ab" / "cd").chmod(0o444)
+        (self.root / ".DS_Store").write_bytes(b"x")
+        archive = self.backup()
+        self.assertEqual(archive.stat().st_mode & 0o777, 0o600)
+        to = self.base / "restored"
+        r = self.run_cli("restore", str(archive), "--to", str(to))
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+        def snapshot(base):
+            return {p.relative_to(base).as_posix(): p.read_bytes()
+                    for p in base.rglob("*") if p.is_file() and p.name != ".DS_Store"}
+
+        self.assertEqual(snapshot(to), snapshot(self.root))
+        self.assertFalse((to / ".DS_Store").exists())
+
+    def test_restore_refuses_non_empty_target(self):
+        archive = self.backup()
+        before = self.index_text()
+        r = self.run_cli("restore", str(archive))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("空ではありません", r.stderr)
+        self.assertEqual(self.index_text(), before)
+
+    def test_restore_into_configured_root(self):
+        archive = self.backup()
+        shutil.rmtree(self.root)
+        self.root.mkdir()
+        r = self.run_cli("restore", str(archive))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((self.root / "wiki" / "_index.md").is_file())
+
+    def test_broken_archive_leaves_no_target(self):
+        archive = self.backup()
+        archive.write_bytes(archive.read_bytes()[:100])
+        to = self.base / "restored"
+        r = self.run_cli("restore", str(archive), "--to", str(to))
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertFalse(to.exists())
+
+    def test_backup_rejects_dest_inside_root(self):
+        r = self.run_cli("backup", "--dest", str(self.root / "bk"))
+        self.assertEqual(r.returncode, 2)
+        self.assertFalse((self.root / "bk").exists())
+
+    def test_backup_rejects_link_outside_root(self):
+        (self.root / "out").symlink_to("/etc/hosts")
+        dest = self.base / "backups"
+        r = self.run_cli("backup", "--dest", str(dest))
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertEqual(list(dest.iterdir()), [])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

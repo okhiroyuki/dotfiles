@@ -23,6 +23,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 from pathlib import Path
 
@@ -771,6 +772,119 @@ def cmd_list(args) -> int:
     return 0
 
 
+# ---- バックアップ・リストア（PC 移行） ----------------------------------------
+# root 全体を 1 個の tar.gz にする。.git・raw/・未コミットや未追跡のファイルも含むため、
+# git の clone と違い、作業中の状態のまま移せる。
+BACKUP_DEFAULT_DIR = "~/Documents/llm-wiki-backups"
+ARCHIVE_PREFIX = "llm-wiki"  # アーカイブ内の最上位ディレクトリ名
+SKIP_NAMES = {".DS_Store"}
+
+
+def _is_inside(path: Path, base: Path) -> bool:
+    return path == base or base in path.parents
+
+
+def cmd_backup(args) -> int:
+    if not hasattr(tarfile, "data_filter"):
+        eprint("エラー: この Python では安全な展開を確認できません。新しい Python で実行してください。")
+        return 2
+    root = get_root()
+    get_wiki_root()  # wiki/ の無い場所を控えにしない
+    root = root.resolve()
+    dest = Path(os.path.expanduser(args.dest or BACKUP_DEFAULT_DIR)).resolve()
+    if _is_inside(dest, root):
+        eprint("エラー: 出力先は root の外を指定してください: %s" % dest)
+        return 2
+    dest.mkdir(parents=True, exist_ok=True)
+    archive = dest / ("llm-wiki-%s.tar.gz" % datetime.datetime.now().strftime("%Y%m%d-%H%M%S"))
+    if archive.exists():
+        eprint("エラー: 既に存在します: %s（上書きしません）" % archive)
+        return 2
+    # 途中で失敗したファイルを控えと取り違えないよう、別名で書いて検証してから改名する。
+    # mkstemp は 0600 で作るため、他のユーザーからは読めない。
+    fd, tmp_name = tempfile.mkstemp(dir=str(dest), suffix=".partial")
+    os.close(fd)
+    tmp = Path(tmp_name)
+
+    def check(info):
+        if Path(info.name).name in SKIP_NAMES:
+            return None
+        # リストアで拒否される内容（root の外を指すリンクなど）は、作る時点で失敗させる
+        tarfile.data_filter(info, str(dest))
+        return info
+
+    try:
+        with tarfile.open(str(tmp), "w:gz") as tar:
+            tar.add(str(root), arcname=ARCHIVE_PREFIX, filter=check)
+        # 最後まで読み出せることを確かめる
+        count = 0
+        with tarfile.open(str(tmp), "r:gz") as tar:
+            for member in tar:
+                if member.isfile():
+                    f = tar.extractfile(member)
+                    while f.read(1 << 20):
+                        pass
+                    count += 1
+        os.replace(str(tmp), str(archive))
+    except (OSError, EOFError, tarfile.TarError) as e:
+        eprint("エラー: バックアップに失敗しました: %s" % e)
+        return 1
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    print("バックアップしました: %s" % archive)
+    print("ファイル数: %d / サイズ: %.1f MB" % (count, archive.stat().st_size / 1e6))
+    return 0
+
+
+def cmd_restore(args) -> int:
+    if not hasattr(tarfile, "data_filter"):
+        eprint("エラー: この Python では安全な展開ができません。新しい Python で実行してください。")
+        return 2
+    archive = Path(os.path.expanduser(args.archive))
+    if not archive.is_file():
+        eprint("エラー: アーカイブが見つかりません: %s" % archive)
+        return 2
+    if args.to:
+        target = Path(os.path.expanduser(args.to))
+    else:
+        target = get_root(required=False)
+        if target is None:
+            eprint("エラー: 保存先(root)が未設定です。--to で展開先を指定してください。")
+            return 2
+    target = target.resolve()
+    # 既存の内容は上書きも削除もしない
+    if target.exists() and (not target.is_dir()
+                            or any(p.name not in SKIP_NAMES for p in target.iterdir())):
+        eprint("エラー: 展開先が空ではありません: %s" % target)
+        eprint("別の名前に退避するか、--to で別の場所を指定してください。")
+        return 2
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        # 一時ディレクトリに展開しきってから置く。途中で失敗しても展開先は変わらない
+        with tempfile.TemporaryDirectory(dir=str(target.parent), prefix=".llm-wiki-restore-") as work:
+            with tarfile.open(str(archive), "r:gz") as tar:
+                tar.extractall(work, filter="data")
+            extracted = Path(work) / ARCHIVE_PREFIX
+            if not (extracted / "wiki").is_dir():
+                eprint("エラー: llm-wiki のバックアップではありません: %s" % archive)
+                return 2
+            if target.exists():
+                for p in target.iterdir():  # ここに来るのは SKIP_NAMES だけ
+                    p.unlink()
+                target.rmdir()
+            os.rename(str(extracted), str(target))
+    except (OSError, EOFError, tarfile.TarError) as e:
+        eprint("エラー: リストアに失敗しました: %s" % e)
+        return 1
+    print("リストアしました: %s" % target)
+    root = get_root(required=False)
+    if root is None or root.resolve() != target:
+        print("保存先(root)の設定: llm-wiki config set-root %s" % target)
+    print("検索索引の作り直し: dotfiles で mise run gen:qmd-config のあと qmd update && qmd embed")
+    return 0
+
+
 # ---- パーサ -----------------------------------------------------------------
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="llm-wiki", description="LLM-wiki の配管CLI（保存先設定・蓄積・読み込み・再インデックス）")
@@ -824,6 +938,15 @@ def build_parser() -> argparse.ArgumentParser:
     pl = sub.add_parser("log", help="_log.md に1行追記する")
     pl.add_argument("message", help='例: "add | ○○を記録"')
     pl.set_defaults(func=cmd_log)
+
+    pb = sub.add_parser("backup", help="root 全体を tar.gz にする（PC 移行用）")
+    pb.add_argument("--dest", help="出力先ディレクトリ（既定: %s）" % BACKUP_DEFAULT_DIR)
+    pb.set_defaults(func=cmd_backup)
+
+    pre = sub.add_parser("restore", help="backup で作った tar.gz を展開する（中身のある展開先には書かない）")
+    pre.add_argument("archive", help="backup が作った tar.gz")
+    pre.add_argument("--to", help="展開先（省略時は設定されている root）")
+    pre.set_defaults(func=cmd_restore)
 
     return p
 
