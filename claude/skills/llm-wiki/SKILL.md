@@ -20,7 +20,7 @@ wiki の実データは `~/Documents/llm-wiki/`（`wiki/`, `raw/`, `Templates/`�
 
 ## 基本原則
 
-1. `raw/` の資料は不変。MUST NOT: Markdown化済みの資料を変更・削除する。PDFを取り込んだ場合は、下記のMarkdown化手順を完了した後に、変換元PDFを削除してよい
+1. `raw/` の資料は不変。MUST NOT: Markdown化済みの資料を変更・削除する。PDFを取り込んだ場合は、[references/raw-ingest.md](references/raw-ingest.md) のMarkdown化手順を完了した後に、変換元PDFを削除してよい
 2. `wiki/` は更新可能。raw/ や会話から LLM が更新・補完する
 3. 作成前に必ず `llm-wiki search` で既存資料を検索し、重複がないか確認する
 4. 情報は失わない。更新時は既存内容を保持して追記する
@@ -44,22 +44,10 @@ wiki の実データは `~/Documents/llm-wiki/`（`wiki/`, `raw/`, `Templates/`�
 1. **既存ページを確認**: `llm-wiki search "<キーワード>"` で検索。全体像が要るなら `llm-wiki read wiki/_index.md`。リポジトリ内 ADR があるなら先にそちらも確認する
 2. **カテゴリを判断**: `decision`/`prd`/`concept`/`research`/`session` から選ぶ。新しい概念があれば `concept` を作る。リポジトリ内の決定なら `decision` にせずリポジトリ内 ADR に記録する
 3. **要配慮個人情報を点検**: MUST: raw/ への保存と `llm-wiki add` の前に、記録する内容を [references/sensitive-info.md](references/sensitive-info.md) の基準で点検する。特定の個人に結びつく識別子（氏名・社員番号・患者ID 等）はそのまま書かないのが基本方針で、マイナンバー・患者ID・社員番号などの決定的パターンは `scan`/`add` が gitleaks のカスタムルールで検知して止める。該当すれば書き込まずにユーザーに確認し、マスク案を添える
-4. **raw/ に資料を保存**（該当時のみ）: `raw/` は `llm-wiki` の対象外。手動で配置する。すでにあれば読むだけ。画像は「画像の扱い」に従う
+4. **raw/ に資料を保存**（該当時のみ）: `raw/` は `llm-wiki` の対象外。手動で配置する。すでにあれば読むだけ。MUST: URL・PDF・画像を取り込むときは、先に [references/raw-ingest.md](references/raw-ingest.md) を読んで従う
 5. **本文を用意して `llm-wiki add`**: 相互リンクを本文に含める。既存ページの更新は `llm-wiki` ではなくファイルを直接編集し、内容を保持して追記する（次回の検索時に自動で反映されるため再インデックス操作は不要）
 6. 完了後、`llm-wiki add` が index/log を更新済みであることを確認する
 7. PDF 等の外部ファイルを Markdown 化して raw/に保存した場合、変換元の外部ファイルは削除する（raw/内の Markdown だけを残す）
-
-### PDFのMarkdown化（必須）
-
-`raw/` にPDFを保存する場合、PDFのまま残してはならない。MUST:
-
-1. PDFの全ページをテキスト抽出し、同じbasenameの `.md` として `raw/` に保存する
-2. ページ境界をMarkdown見出し（例: `## ページ 1`）で保持する。表は抽出結果の情報を失わない範囲でMarkdownまたはテキストとして保持する
-3. 抽出ページ数と出力ファイルの存在を確認する
-4. wiki内のPDF参照をMarkdown参照へ更新する（原典URLのPDFリンクは保持してよい）
-5. 変換後に元PDFを削除し、ローカルにはMarkdownだけを残す
-
-PDFの内容を要約する場合も、先に全ページをMarkdown化してから要約する。画像・図表がテキスト抽出できない場合は、取得不能であることをMarkdown内に明記する。
 
 ## 3. その他のワークフロー
 
@@ -68,15 +56,6 @@ PDFの内容を要約する場合も、先に全ページをMarkdown化してか
 **Spec（仕様・要件を作る）**: `wiki/_index.md` とリポジトリ内 ADR で関連把握 → リポジトリ内の決定ならリポジトリ内 ADR に作成、リポジトリ外なら `llm-wiki add --category decision` で ADR 作成、既存 ADR は直接編集 → 実装前に MUST ユーザー承認
 
 **Lint（健全性チェック）**:「lint して」で実行。破損リンク・孤立ページ・矛盾を検出 → 修正前に MUST ユーザーに報告・承認 → `llm-wiki log "lint | <内容>"` に記録
-
-## 画像の扱い（raw/）
-
-raw/ に Markdown を新規作成する際、画像は必ずその場でインライン表示できる状態にする。
-
-1. 画像実体をダウンロードし、Markdown と同じディレクトリか `<topic>-images/` 等に保存する
-2. 参照は `![説明](相対パス.png)` の相対パスに統一する（絶対パス・`attachment:` スキームは使わない）
-3. 取得できない画像は参照を消さず「取得不可（理由）」を明記する
-4. raw/は原則不変だが、既存資料の**画像パスの相対パス化は例外的に許容**する
 
 ## 禁止事項
 
