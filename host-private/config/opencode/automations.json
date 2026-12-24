@@ -1,7 +1,11 @@
 [
   {
     "name": "OpenCode 版ずれチェック（毎日9:00）",
-    "trigger": { "type": "cron", "cron": "0 9 * * *", "tz": "Asia/Tokyo" },
+    "trigger": {
+      "type": "cron",
+      "cron": "0 9 * * *",
+      "tz": "Asia/Tokyo"
+    },
     "action": {
       "type": "shell",
       "command": "~/dotfiles/scripts/check-opencode-drift.sh"
@@ -9,7 +13,11 @@
   },
   {
     "name": "上流スキルずれチェック（毎日9:15）",
-    "trigger": { "type": "cron", "cron": "15 9 * * *", "tz": "Asia/Tokyo" },
+    "trigger": {
+      "type": "cron",
+      "cron": "15 9 * * *",
+      "tz": "Asia/Tokyo"
+    },
     "action": {
       "type": "shell",
       "command": "~/dotfiles/scripts/check-upstream-skill-drift.sh"
@@ -17,45 +25,83 @@
   },
   {
     "name": "Renovate PR 巡回（毎週土曜9:00）",
-    "trigger": { "type": "cron", "cron": "0 9 * * 6", "tz": "Asia/Tokyo" },
+    "trigger": {
+      "type": "cron",
+      "cron": "0 9 * * 6",
+      "tz": "Asia/Tokyo"
+    },
     "action": {
       "type": "prompt",
-      "prompt": "Renovate PRの巡回・マージ・エラー解消を実行して、最後に日本語で区分け報告してください。\n\n## 手順（gh CLI認証済み前提）\n\n1. 対象リポジトリ列挙: gh repo list okhiroyuki --no-archived --limit 200 --json name --jq '.[].name'\n2. 各リポジトリのオープンPRを取得し、author.login==\"app/renovate\" のものだけを対象にする（ghの--authorはbotに効かないのでjq側で判定）\n3. CI確認: gh pr checks --repo <owner>/<repo> <num>。CWDがgitリポジトリでないと失敗するため、スクラッチパッドに git init したダミーリポジトリを作ってそこで実行する。pass/failを全PR分確認\n4. マージ候補判定: mergeable=MERGEABLE かつ mergeStateStatus=CLEAN かつCI pass（「no checks reported」もCI要件なしとみなして候補）。skipping状態のチェックはpass扱い\n5. マージ方式確認: gh repo view --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed。既定はマージコミット（gh pr merge --merge）。squashは使わない\n6. マージ直後の兄弟PRは一時的に「merge conflicts」やmergeable=UNKNOWNを返すことがある。15〜30秒待って再試行する。それでもダメならクローンして git merge origin/main --no-ff で実際にコンフリクトがあるか確認してから手を打つ\n7. CI失敗PRの解消: 失敗ログ（gh run view --job <id> --log-failed）から原因を特定する。\n   - linterメジャー更新が既存コードへ新規指摘（例: shellcheck 0.12.0のSC2337）をした場合は、最小修正をPRブランチにpush（コミットメッセージは日本語・50文字以内・プレフィックス付き、pushはSSHリモート）し、CI passを確認してマージ\n   - Nodeエンジン非互換なら親PR（Node更新）を先にマージしてupdate-branch\n   - lock file maintenanceのコンフリクトでlock再生成後の差分ゼロなら空PRとしてクローズ（--commentで理由を添える）\n   - それ以外で判断に迷うものはマージせず原因を添えて報告\n8. Dependency Dashboard確認: 各リポジトリでタイトルが「Dependency Dashboard」かつauthorがapp/renovateのissueを探し、本文に「Pending Approval」セクションがあれば承認待ち滞留として報告（Awaiting Scheduleは停止ではない）。承認待ちがあるリポジトリは、滞留している項目名（例: node.js v26）を併記する。承認のチェックボックス操作は無人実行では行わない（対話で `@renovate-pr-triage` を起動したときに質問して承認する）\n\n## 報告形式\n\n「マージ済み / エラー解消 / 未解消（原因付き）/ 承認待ち / PRなし（変化なし）」に区分し、PR番号と対象依存を一覧で報告する。1件も対象PRが無いときはその旨を短く報告する。\n\n## スマホ通知\n\n報告をまとめた後、ntfyツールで1行の要約をスマホに送信する（titleは「Renovate PR巡回」）。例:「マージ2 / エラー解消1 / 未解消1 / 承認待ち0」。承認待ちが1件以上あるときは、件数のあとに滞留項目を「承認待ち1（dotfiles: node.js v26）」のように全件付ける（例:「マージ2 / 承認待ち1（dotfiles: node.js v26）」）。ntfyツールは許可済みなので確認は不要。\n\n## 禁止\n\n- main/master以外の対象で勝手なforce push・リセットはしない\n- CI passでないものをマージしない\n- 失敗PRを放置しない（解消または報告のどちらかで終える）",
-      "to": { "subagent": "general" }
+      "prompt": "Renovate PRの巡回・マージ・エラー解消を実行して、最後に日本語で区分け報告してください。\n\n## 手順（gh CLI認証済み前提）\n\n1. 対象リポジトリ列挙: gh repo list okhiroyuki --no-archived --limit 200 --json name --jq '.[].name'\n2. 各リポジトリのオープンPRを取得し、author.login==\"app/renovate\" のものだけを対象にする（ghの--authorはbotに効かないのでjq側で判定）\n3. CI確認: gh pr checks --repo <owner>/<repo> <num>。CWDがgitリポジトリでないと失敗するため、スクラッチパッドに git init したダミーリポジトリを作ってそこで実行する。pass/failを全PR分確認\n4. マージ候補判定: mergeable=MERGEABLE かつ mergeStateStatus=CLEAN かつCI pass（「no checks reported」もCI要件なしとみなして候補）。skipping状態のチェックはpass扱い\n5. マージ方式確認: gh repo view --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed。既定はマージコミット（gh pr merge --merge）。squashは使わない\n6. マージ直後の兄弟PRは一時的に「merge conflicts」やmergeable=UNKNOWNを返すことがある。15〜30秒待って再試行する。それでもダメならクローンして git merge origin/main --no-ff で実際にコンフリクトがあるか確認してから手を打つ\n7. CI失敗PRの解消: 失敗ログ（gh run view --job <id> --log-failed）から原因を特定する。\n   - linterメジャー更新が既存コードへ新規指摘（例: shellcheck 0.12.0のSC2337）をした場合は、最小修正をPRブランチにpush（コミットメッセージは日本語・50文字以内・プレフィックス付き、pushはSSHリモート）し、CI passを確認してマージ\n   - Nodeエンジン非互換なら親PR（Node更新）を先にマージしてupdate-branch\n   - lock file maintenanceのコンフリクトでlock再生成後の差分ゼロなら空PRとしてクローズ（--commentで理由を添える）\n   - それ以外で判断に迷うものはマージせず原因を添えて報告\n8. Dependency Dashboard確認: 各リポジトリでタイトルが「Dependency Dashboard」かつauthorがapp/renovateのissueを探し、本文に「Pending Approval」セクションがあれば承認待ち滞留として報告（Awaiting Scheduleは停止ではない）。承認待ちがあるリポジトリは、滞留している項目名（例: node.js v26）を併記する。承認のチェックボックス操作は無人実行では行わない（対話で `@renovate-pr-triage` を起動したときに質問して承認する）\n\n## 報告形式\n\n「マージ済み / エラー解消 / 未解消（原因付き）/ 承認待ち / PRなし（変化なし）」に区分し、PR番号と対象依存を一覧で報告する。1件も対象PRが無いときはその旨を短く報告する。\n\n## メール連絡\n\n報告をまとめた後、「未解消」「エラー解消」「承認待ち」のいずれかが1件以上あるときだけ、gwscli gmail send_message でメールを送る。宛先は ok.okada.hiroyuki@gmail.com。件名は「[OpenCode] Renovate PR巡回: マージM/エラー解消E/未解消U/承認待ちP」形式で、承認待ちがある場合は件名末尾に滞留項目を「（dotfiles: node.js v26）」のように全件付ける。本文には区分けの要約に加えて、未解消と承認待ちの各項目について、原因（わかる場合）と「対話セッションで次に何をすればいいか」を書く。マージ済みのみ、またはPRなし（変化なし）のときはメールしない。gwscliコマンドは許可済みなので確認は不要。",
+      "to": {
+        "subagent": "general"
+      }
     }
   },
   {
     "name": "dotfiles整合性点検（毎週月曜9:30）",
-    "trigger": { "type": "cron", "cron": "30 9 * * 1", "tz": "Asia/Tokyo" },
+    "trigger": {
+      "type": "cron",
+      "cron": "30 9 * * 1",
+      "tz": "Asia/Tokyo"
+    },
     "action": {
       "type": "prompt",
-      "prompt": "dotfiles リポジトリ（~/dotfiles）の構成整合性点検を実行して、日本語で報告してください。\n\n## 手順\n\n1. まず git -C ~/dotfiles log --oneline -20 を確認し、直近で修正済みの項目を把握する。点検結果のうち修正済みと同じ原因の指摘は既知として除外する（判断に迷うときは報告する）\n2. ~/dotfiles/scripts/dotfiles-consistency-prompts.md を読む。番号付きの観点ごとに点検指示と、共通の既知事項リストが書いてある。観点数はファイルを開いたときの実数で決める（固定で数えない）\n3. 観点ごとに explore サブエージェント（読み取り専用）を1体ずつ、1つのメッセージ内で並列起動し、各観点の指示をそのまま渡す。リポジトリは ~/dotfiles であることを付け加える\n4. 全体の応答が揃ってから統合に進む。欠落・失敗・空応答があれば該当する点検だけを再起動する\n5. 統合では、同じ原因の指摘を1つにまとめ、critical・major・minor の順に並べ、誤検知として棄却したものと理由を添える。共通の既知リストに該当する再指摘は棄却する\n6. 無人実行のため、ファイルの修正は一切しない。報告に留める\n\n## 報告形式\n\n- 見出しに「点検N観点・指摘N件（critical x / major y / minor z / 棄却 w）」を置く（観点数は実際に起動した数）\n- 指摘は表（箇所・問題・影響・提案・重要度・確信度）で列挙する\n- 指摘なしの観点は「指摘なし」と1行で述べる\n- 末尾に、対話セッションで着手する候補の順位を示す\n\n## スマホ通知\n\n報告をまとめた後、ntfyツールで1行の要約をスマホに送信する（titleは「dotfiles整合性点検」）。例:「major2 minor3 棄却1」。指摘なしのときは「不整合なし」。ntfyツールは許可済みなので確認は不要。",
-      "to": { "subagent": "general" }
+      "prompt": "dotfiles リポジトリ（~/dotfiles）の構成整合性点検を実行して、日本語で報告してください。\n\n## 手順\n\n1. まず git -C ~/dotfiles log --oneline -20 を確認し、直近で修正済みの項目を把握する。点検結果のうち修正済みと同じ原因の指摘は既知として除外する（判断に迷うときは報告する）\n2. ~/dotfiles/scripts/dotfiles-consistency-prompts.md を読む。番号付きの観点ごとに点検指示と、共通の既知事項リストが書いてある。観点数はファイルを開いたときの実数で決める（固定で数えない）\n3. 観点ごとに explore サブエージェント（読み取り専用）を1体ずつ、1つのメッセージ内で並列起動し、各観点の指示をそのまま渡す。リポジトリは ~/dotfiles であることを付け加える\n4. 全体の応答が揃ってから統合に進む。欠落・失敗・空応答があれば該当する点検だけを再起動する\n5. 統合では、同じ原因の指摘を1つにまとめ、critical・major・minor の順に並べ、誤検知として棄却したものと理由を添える。共通の既知リストに該当する再指摘は棄却する\n6. 無人実行のため、ファイルの修正は一切しない。報告に留める\n\n## 報告形式\n\n- 見出しに「点検N観点・指摘N件（critical x / major y / minor z / 棄却 w）」を置く（観点数は実際に起動した数）\n- 指摘は表（箇所・問題・影響・提案・重要度・確信度）で列挙する\n- 指摘なしの観点は「指摘なし」と1行で述べる\n- 末尾に、対話セッションで着手する候補の順位を示す\n\n## メール連絡\n\n報告をまとめた後、指摘が1件以上あるときだけ、gwscli gmail send_message でメールを送る。宛先は ok.okada.hiroyuki@gmail.com、件名は「[OpenCode] dotfiles整合性点検: 指摘N件（critical x / major y / minor z）」。本文には指摘の表（箇所・問題・影響・提案・重要度・確信度）と、対話セッションで着手する候補の順位をそのまま入れる。指摘なしのときはメールしない。gwscliコマンドは許可済みなので確認は不要。",
+      "to": {
+        "subagent": "general"
+      }
     }
   },
   {
     "name": "tabelog corpus 週次更新",
-    "trigger": { "type": "cron", "cron": "0 7 * * 0", "tz": "Asia/Tokyo" },
+    "trigger": {
+      "type": "cron",
+      "cron": "0 7 * * 0",
+      "tz": "Asia/Tokyo"
+    },
     "action": {
       "type": "shell",
-      "command": "tabelog fetch && tabelog export && python3 \"$HOME/dotfiles/host-private/claude/skills/tabelog-cooper/scripts/build_corpus.py\" && qmd update && qmd embed -c tabelog"
+      "command": "(tabelog fetch && tabelog export && python3 \"$HOME/dotfiles/host-private/claude/skills/tabelog-cooper/scripts/build_corpus.py\") && (qmd update && qmd embed -c tabelog || printf '%s\\n' \"qmd step failed (corpus は更新済み)\") || \"$HOME/.local/share/mise/shims/gwscli\" gmail send_message --to ok.okada.hiroyuki@gmail.com --subject \"[OpenCode] tabelog corpus 週次更新: 失敗\" --body \"状況: tabelog corpus の週次更新が失敗しました（qmd のみの失敗は失敗扱いしません）。\\n\\n対処: 対話セッションで tabelog fetch・tabelog export・build_corpus.py のどれが失敗したかを確認してください。\""
     }
   },
   {
     "name": "bookmeter corpus 週次更新",
-    "trigger": { "type": "cron", "cron": "30 7 * * 0", "tz": "Asia/Tokyo" },
+    "trigger": {
+      "type": "cron",
+      "cron": "30 7 * * 0",
+      "tz": "Asia/Tokyo"
+    },
     "action": {
       "type": "shell",
-      "command": "bookmeter fetch && bookmeter export && python3 \"$HOME/dotfiles/host-private/claude/skills/bookmeter-cooper/scripts/build_corpus.py\" && qmd update && qmd embed -c bookmeter"
+      "command": "(bookmeter fetch && bookmeter export && python3 \"$HOME/dotfiles/host-private/claude/skills/bookmeter-cooper/scripts/build_corpus.py\") && (qmd update && qmd embed -c bookmeter || printf '%s\\n' \"qmd step failed (corpus は更新済み)\") || \"$HOME/.local/share/mise/shims/gwscli\" gmail send_message --to ok.okada.hiroyuki@gmail.com --subject \"[OpenCode] bookmeter corpus 週次更新: 失敗\" --body \"状況: bookmeter corpus の週次更新が失敗しました（qmd のみの失敗は失敗扱いしません）。\\n\\n対処: 対話セッションで bookmeter fetch・bookmeter export・build_corpus.py のどれが失敗したかを確認してください。\""
     }
   },
   {
     "name": "bookmeter週次新刊チェック",
-    "trigger": { "type": "cron", "cron": "0 9 * * 6", "tz": "Asia/Tokyo" },
+    "trigger": {
+      "type": "cron",
+      "cron": "0 9 * * 6",
+      "tz": "Asia/Tokyo"
+    },
     "action": {
       "type": "prompt",
-      "prompt": "週次の新刊チェックを実行してください。\n\n1. `bookmeter fetch` を実行して読書メーターの本棚データを最新化する(約60秒)\n2. `bookmeter new --unread --months 12 --lookback 2` を実行する。「直近12ヶ月に読んだ著者の、直近2ヶ月の刊行物のうち、まだ読んでいない著作」の一覧(著者別グループ・読了履歴つき)が出る\n3. 結果を報告する:\n   - 「新刊」の行を著者ごとの見出し(■ 著者)つきでそのまま伝える\n   - 各本に **URL(https://booklog.jp/item/... の行)を必ず付ける**。リンクを省略した要約にしない\n   - 刊行予定(未来日付)と既に発売済みのものを区別する\n   - 刊行日が近いもの(来週〜来月)を先頭に並べると読みやすい\n   - ひとつもなければ「新着なし」とだけ伝える\n   - fetch の取得件数が0件や大幅に減ったらその旨も伝える\n- コマンドが失敗したらエラーメッセージをそのまま報告する(調査・修正はしなくてよい)\n\n## スマホ通知\n\n報告をまとめた後、ntfyツールで1行の要約をスマホに送信する（titleは「bookmeter新刊チェック」）。新着ありなら件数（例:「新着3」）、なしのときは「新着なし」。ntfyツールは許可済みなので確認は不要。",
-      "to": { "subagent": "general" }
+      "prompt": "週次の新刊チェックを実行してください。\n\n1. `bookmeter fetch` を実行して読書メーターの本棚データを最新化する(約60秒)\n2. `bookmeter new --unread --months 12 --lookback 2` を実行する。「直近12ヶ月に読んだ著者の、直近2ヶ月の刊行物のうち、まだ読んでいない著作」の一覧(著者別グループ・読了履歴つき)が出る\n3. 結果を報告する:\n   - 「新刊」の行を著者ごとの見出し(■ 著者)つきでそのまま伝える\n   - 各本に **URL(https://booklog.jp/item/... の行)を必ず付ける**。リンクを省略した要約にしない\n   - 刊行予定(未来日付)と既に発売済みのものを区別する\n   - 刊行日が近いもの(来週〜来月)を先頭に並べると読みやすい\n   - ひとつもなければ「新着なし」とだけ伝える\n   - fetch の取得件数が0件や大幅に減ったらその旨も伝える\n- コマンドが失敗したらエラーメッセージをそのまま報告する(調査・修正はしなくてよい)\n\n## メール連絡\n\n報告をまとめた後、新着が1件以上あるとき、またはコマンドが失敗したときだけ、gwscli gmail send_message でメールを送る。宛先は ok.okada.hiroyuki@gmail.com。新着ありは件名「[OpenCode] bookmeter新刊チェック: 新着N件」で、本文に著者別の新着一覧（URL付き）をそのまま入れる。コマンド失敗時は件名「[OpenCode] bookmeter新刊チェック: 実行エラー」で、エラーメッセージと、対話セッションで確認すべき内容を書く。新着なしのときはメールしない。gwscliコマンドは許可済みなので確認は不要。",
+      "to": {
+        "subagent": "general"
+      }
+    }
+  },
+  {
+    "name": "automation 週次サマリ（毎週月曜10:00）",
+    "trigger": {
+      "type": "cron",
+      "cron": "0 10 * * 1",
+      "tz": "Asia/Tokyo"
+    },
+    "action": {
+      "type": "shell",
+      "command": "~/dotfiles/scripts/opencode-automations-weekly-report.sh"
     }
   }
 ]

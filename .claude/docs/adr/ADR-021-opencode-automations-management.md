@@ -75,3 +75,11 @@ automation は実行のたびに点検指示ファイルを全読みするため
 - そこで `scripts/check-opencode-drift.sh` を改修し、ずれ検知時に非破壊2手順を自動実行して再突合する。揃えばok(repaired)で終了、揃わなければ「service restart が必要」と通知して非ゼロ終了
 - 実装上の発見: ③の `npm install` は lockfile(pin)があるため plugin が上がらない。実際には `npm update @opencode/plugin`(caret範囲内の最新へ)が必要
 - 自動修復を導入した理由: 修復対象の大半が非破壊で済むこと、通知だけの運用だと毎回手動3手順が残ること。restart 自動化の安全判定(稼働セッションの有無)は未検証で、本次のリスクに見合わないため見送った
+
+## 追記（2026-12-24）: 結果連絡をntfyからメールに一本化し、ntfyを廃止
+
+- 連絡経路: すべてのautomationの結果連絡を `gwscli gmail send_message` に一本化した。宛先は ok.okada.hiroyuki@gmail.com、件名の接頭辞は `[OpenCode]`、本文は「状況/対処」構成とする。問題なし・変化なし・新着なしのときは送らない。詳細は wiki の「automationの結果連絡はメールで送る」を参照
+- 生存確認: 定義対象に「automation 週次サマリ（毎週月曜10:00）」（shell型、`scripts/opencode-automations-weekly-report.sh`）を追加し、定義対象は8件になった。全automationの直近実行結果を1通にまとめてメールする
+- ntfyの廃止: カスタムツール（`plugins/ntfy.ts`）と `"ntfy": "allow"` 許可、2つの監視スクリプトの notify_phone、3つの prompt のスマホ通知セクション、`~/.config/opencode/env/ntfy-topic` を削除した
+- bash許可に `gwscli gmail send_message` と `gwscli gmail send_message *` を追加した（prompt型のsubagentが無人でメールを送れるようにするため）
+- 反映手順の実測: prompt型は `opencode api patch` で action を差し替えた（PUTは拒否され、PATCHは通る）。shell型のPATCHは所有セッション以外からは承認待ちで失敗するため、automationを削除してから対話セッションのautomation作成ツールで再作成した（同期スクリプトは使わなかった）
