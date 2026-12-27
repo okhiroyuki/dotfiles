@@ -42,10 +42,13 @@ jq_bin="$(command -v jq || echo /opt/homebrew/bin/jq)"
 drift=""
 
 # dig: 上流ファイルのハッシュを基準と比較する
-# curl は単独で実行して成否を見る。パイプでつなぐと curl が失敗しても
-# 空入力の shasum が有効なハッシュを返し、基準を汚染するため
-dig_raw=$(curl -fsSL "$dig_url" 2>/dev/null) || dig_raw=""
-if [ -z "$dig_raw" ]; then
+# curl は単独で実行して一時ファイルに保存してからハッシュを取る。
+# パイプでつなぐと curl が失敗しても空入力の shasum が有効なハッシュを
+# 返し、基準を汚染するため。コマンド置換で受け取ると末尾の改行が落ちて
+# 上流が無変更でも基準と一致しなくなるため、ファイル経由にする
+dig_tmp=$(mktemp)
+if ! curl -fsSL "$dig_url" -o "$dig_tmp" 2>/dev/null || [ ! -s "$dig_tmp" ]; then
+    rm -f "$dig_tmp"
     notify "dig の取得失敗"
     notify_email "[OpenCode] 上流スキルずれ: dig の取得失敗" "状況: 上流 fumiya-kume/claude-code の dig/commands/dig.md が取得できませんでした(ネットワーク断または URL 変更)。
 
@@ -53,7 +56,8 @@ if [ -z "$dig_raw" ]; then
     printf 'error: dig の取得失敗\n'
     exit 1
 fi
-dig_hash=$(printf '%s' "$dig_raw" | shasum -a 256 | cut -d' ' -f1)
+dig_hash=$(shasum -a 256 "$dig_tmp" | cut -d' ' -f1)
+rm -f "$dig_tmp"
 if [ ! -r "${baselines_dir}/dig.sha256" ]; then
     # 基準がない初回は記録する(初回実行は常に ok になる)
     mkdir -p "$baselines_dir"
