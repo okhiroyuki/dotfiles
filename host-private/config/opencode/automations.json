@@ -37,6 +37,18 @@
     "timeout": "30 minutes"
   },
   {
+    "name": "changedetection-stack 更新",
+    "trigger": {
+      "type": "cron",
+      "cron": "0 9 * * *",
+      "tz": "Asia/Tokyo"
+    },
+    "action": {
+      "type": "shell",
+      "command": "~/Documents/src/github.com/okhiroyuki/changedetection-stack/scripts/update.sh"
+    }
+  },
+  {
     "name": "mise 月次メンテナンス（毎月1日9:30）",
     "trigger": {
       "type": "cron",
