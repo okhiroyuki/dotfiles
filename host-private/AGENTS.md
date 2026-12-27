@@ -62,7 +62,7 @@
 - 新マシン構築チェックリスト（README の Install に含まれない部分）:
   1. 本体 standalone install（上の curl コマンド）
   2. `~/.config/opencode` に package.json + `npm install`
-  3. `~/.config/opencode/env/opencode.env` を手動作成（1Password 経由で source される。changedetection MCP の必須参照）
+  3. changedetection MCP 用トークンをキーチェーンに登録: `security add-generic-password -a opencode -s opencode-changedetection -U -w "<1Password の ChangeDetection トークン>"`（2026-12-27 に 1Password Environment の FIFO マウントから移行。以後プロンプトなしで接続する）
   4. `gwscli auth login "gmail send_message"` を手動実行（automationの結果連絡のメール送信認可。未実行だと異常時のメールが黙って失敗する）
   5. `~/.gitconfig.local` を手動作成（git identity の `[user]` セクションなど、マシン別・コミットしたくない上書き。無いと初回 commit が失敗する）
   6. `scripts/opencode-automations-sync.sh`（TUI を開いた状態で実行する。shell action はセッション承認が要る）
