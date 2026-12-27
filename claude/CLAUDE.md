@@ -24,6 +24,8 @@
 
 @rules/web-access.md
 
+@rules/gwscli.md
+
 @rules/llm-wiki.md
 
 @rules/review.md
