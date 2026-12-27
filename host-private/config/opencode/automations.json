@@ -24,6 +24,32 @@
     }
   },
   {
+    "name": "Homebrew 日次更新・掃除（毎日9:00）",
+    "trigger": {
+      "type": "cron",
+      "cron": "0 9 * * *",
+      "tz": "Asia/Tokyo"
+    },
+    "action": {
+      "type": "shell",
+      "command": "brew update && brew upgrade && brew autoremove && brew cleanup && opencode upgrade"
+    },
+    "timeout": "30 minutes"
+  },
+  {
+    "name": "mise 月次メンテナンス（毎月1日9:30）",
+    "trigger": {
+      "type": "cron",
+      "cron": "30 9 1 * *",
+      "tz": "Asia/Tokyo"
+    },
+    "action": {
+      "type": "shell",
+      "command": "mise upgrade && mise prune && mise cache prune"
+    },
+    "timeout": "60 minutes"
+  },
+  {
     "name": "Renovate PR 巡回（毎週土曜9:00）",
     "trigger": {
       "type": "cron",
