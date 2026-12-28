@@ -51,7 +51,8 @@ mise run schedule:plugins      # register the daily plugin-update job (launchd)
 npm install -g @tobilu/qmd@2.9.0   # primary search engine for llm-wiki (version is updated by Renovate)
 qmd update && qmd embed        # build the initial index (10+ min; see tools/cli/llm-wiki/README.md).
                                # Restore the wiki data and corpora first (see host-private/AGENTS.md
-                               # checklist item 8) so the index is not built empty
+                               # checklist item 9) so the index is not built empty
+npm install -g @googleworkspace/gwscli  # mail reports from OpenCode automations (auth step: host-private/AGENTS.md checklist item 4)
 mise run install:scapple       # optional: global CLI used by the scapple skill
 mise run install:bpmn-open     # optional: global CLI used by the bpmn-open skill
 ```
@@ -86,6 +87,11 @@ mise run setup
 `mise run setup` is idempotent and cheap; it applies tool-pin changes to the
 machine (for example, a semble version bump updates both the CLI and the
 registered MCP server).
+
+`npm install -g` tools (`qmd`, `gwscli`) are installed under the mise-managed
+node version. The monthly maintenance automation runs `mise prune`, which removes
+tool versions that are no longer in use — after a node pin update, reinstall the
+npm global CLIs with the same commands from the Install section above.
 
 `host-private/` (the private machine's config) is only used when `rcup` is run
 with `-B private`; see [.claude/rules/rcm.md](.claude/rules/rcm.md) (repository-local,

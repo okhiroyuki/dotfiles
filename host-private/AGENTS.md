@@ -56,14 +56,16 @@
     たとえば 2026-12-20 に corpus 更新 automation（tabelog・bookmeter）の「qmd embed 失敗を
     echo で握りつぶす」を automations.json で非ゼロ終了に変えた。稼働側（opencode DB）への反映は
     既存 automation の削除と TUI での手動更新が残る
-  - 「changedetection-stack 更新」automation は当該リポジトリの管轄で、automations.json には含めない
+  - 「changedetection-stack 更新」automation は当該リポジトリの `scripts/update.sh` を呼ぶもので、
+    定義は automations.json に含む（2026-12-27 に追加。実行対象リポジトリの管轄のため、
+    dotfiles 側で中身を管理しない）
 - 新マシン構築時は `~/.config/opencode` に package.json(依存: `@opencode/plugin`)を作成し
   `npm install` を実行する。バージョンは `opencode --version` に合わせる
 - 新マシン構築チェックリスト（README の Install に含まれない部分）:
   1. 本体 standalone install（上の curl コマンド）
   2. `~/.config/opencode` に package.json + `npm install`
   3. changedetection MCP 用トークンをキーチェーンに登録: `security add-generic-password -a opencode -s opencode-changedetection -U -w "<1Password の ChangeDetection トークン>"`（2026-12-27 に 1Password Environment の FIFO マウントから移行。以後プロンプトなしで接続する）
-  4. `gwscli auth login "gmail send_message"` を手動実行（automationの結果連絡のメール送信認可。未実行だと異常時のメールが黙って失敗する）
+  4. gwscli を導入して認可する。README Install の `npm install -g @googleworkspace/gwscli`（qmd と同じく mise node 配下の npm -g）のあと、`gwscli auth login "gmail send_message"` を手動実行（automationの結果連絡のメール送信認可。未実行だと異常時のメールが黙って失敗する）
   5. `~/.gitconfig.local` を手動作成（git identity の `[user]` セクションなど、マシン別・コミットしたくない上書き。無いと初回 commit が失敗する）
   6. `scripts/opencode-automations-sync.sh`（TUI を開いた状態で実行する。shell action はセッション承認が要る）
   7. Desktop は `brew install --cask opencode-desktop`（Brewfile に含まれる）

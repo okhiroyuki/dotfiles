@@ -83,3 +83,11 @@ automation は実行のたびに点検指示ファイルを全読みするため
 - ntfyの廃止: カスタムツール（`plugins/ntfy.ts`）と `"ntfy": "allow"` 許可、2つの監視スクリプトの notify_phone、3つの prompt のスマホ通知セクション、`~/.config/opencode/env/ntfy-topic` を削除した
 - bash許可に `gwscli gmail send_message` と `gwscli gmail send_message *` を追加した（prompt型のsubagentが無人でメールを送れるようにするため）
 - 反映手順の実測: prompt型は `opencode api patch` で action を差し替えた（PUTは拒否され、PATCHは通る）。shell型のPATCHは所有セッション以外からは承認待ちで失敗するため、automationを削除してから対話セッションのautomation作成ツールで再作成した（同期スクリプトは使わなかった）
+
+## 追記（2026-12-28）: brew・mise・changedetection-stack を automations.json に収録
+
+前の節まで「changedetection-stack 更新は当該リポジトリ管轄として automations.json には含めない」と書いていたが、2026-12-27 に方針を変えた。定義を宣言ファイルに揃えると、新マシン構築時に `scripts/opencode-automations-sync.sh` を実行するだけで自動化を復元できるようになるためである。
+
+- 追加した定義: 「Homebrew 日次更新・掃除」「mise 月次メンテナンス（毎月1日9:30）」（4dd059a）、「changedetection-stack 更新」（879e0ca）
+- changedetection-stack 更新は当該リポジトリの `scripts/update.sh` を呼ぶだけで、中身は dotfiles 側で管理しない
+- 本文と 2026-12-20 追記の「含めない」は、この追記をもって訂正する。定義対象は 8 件から 11 件になった
