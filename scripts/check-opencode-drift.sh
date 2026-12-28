@@ -46,7 +46,8 @@ missing_versions() {
 
 # ずれを非破壊の手順で修復する。service restart(稼働セッションを中断する)はしない
 repair_drift() {
-    # 本体がサービスより古い(=restart なしで揃えられる)ときだけ upgrade する
+    # 版がずれていれば upgrade を試す(サービスが先行していればこれで揃う。本体が先行する場合は
+    # upgrade は no-op のため揃わず、service restart の案内に落ちる)
     if [ -n "$binary" ] && [ -n "$service" ] && [ "$binary" != "$service" ]; then
         "$opencode_bin" upgrade >/dev/null 2>&1
     fi
