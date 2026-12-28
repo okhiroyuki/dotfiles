@@ -39,7 +39,20 @@ if [ -z "$parent" ]; then
     exit 1
 fi
 
-count=$("$jq_bin" 'length' "$definitions")
+count=$("$jq_bin" 'length' "$definitions") || {
+    printf 'error: 定義ファイルを jq で解釈できなかった: %s\n' "$definitions"
+    exit 1
+}
+case "$count" in
+    '' | *[!0-9]*)
+        printf 'error: 定義件数を数値として解釈できなかった: %s\n' "$count"
+        exit 1
+        ;;
+esac
+[ "$count" -gt 0 ] || {
+    printf 'error: 定義が 0 件: %s\n' "$definitions"
+    exit 1
+}
 index=0
 while [ "$index" -lt "$count" ]; do
     payload=$("$jq_bin" -c --argjson index "$index" '.[$index] | . + {sessionID: $parent}' \
