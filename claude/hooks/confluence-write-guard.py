@@ -9,6 +9,11 @@ auto mode や allow ルールがあっても確認ダイアログを必ず出す
 未知のサブコマンドや解釈できないコマンドは書き込みとみなして確認に回す。
 """
 
+# PEP 604 の型注釈（dict[str, set[str] | None]）は Python 3.10+ 記法。
+# mise 管理外の cwd では python3 がシステム 3.9 に解決されるため、
+# ここで future import しないと hook が毎回 TypeError で落ちる（2026-12-28 点検で判明）。
+from __future__ import annotations
+
 import json
 import os
 import re
