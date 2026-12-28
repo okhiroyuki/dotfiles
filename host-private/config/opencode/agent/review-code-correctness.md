@@ -14,4 +14,4 @@ permission:
     "*": deny
 ---
 
-`~/dotfiles/claude/review/code/spec.md` と委譲時に指定された役割定義を読み、指定された差分と関連コードだけをレビューする。機能上の誤りだけを、output-schema.jsonに従って返す。コードは変更しない。
+`~/dotfiles/claude/review/code/spec.md` と委譲時に指定された役割定義を読み、指定された差分と関連コードだけをレビューする。機能上の誤りだけを、`~/dotfiles/claude/review/code/output-schema.json` を読み、その構造に従って返す。コードは変更しない。
