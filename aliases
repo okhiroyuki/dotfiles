@@ -13,6 +13,9 @@ fi
 # Pretty print the path
 alias path='echo $PATH | tr -s ":" "\n"'
 
+# Tailscale (App Store 版は CLI への PATH が自動設定されないため、アプリ同梱のバイナリをalias)
+alias tailscale="/Applications/Tailscale.app/Contents/MacOS/Tailscale"
+
 # Include custom aliases
 if [[ -f ~/.aliases.local ]]; then
   source ~/.aliases.local
