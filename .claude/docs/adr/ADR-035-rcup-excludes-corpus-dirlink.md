@@ -72,3 +72,10 @@ chezmoi / GNU stow / bare git repo との比較では、次の根拠で移行を
 6. 検証で確定した EXCLUDES の挙動は `.claude/rules/rcm.md` に記載した
 
 適用後の `lsrc -B private` の差分は意図どおり、テスト 7 件と `~/.mise/config.toml` が減り `~/.config/mise/config.toml` が増えた 9 件だけであった。既存のホーム側リンクは rcup が消さないため、テスト 7 件と `~/.mise` 以下、`~/.config/opencode/tests` は手動で撤去した。`mise config ls` で `~/.config/mise/config.toml` が読まれていることを確認した。
+
+## 追記（2026-12-28）: 裸パターンのマッチ深さの訂正
+
+上の追記で「前後のない裸のパターン（`node_modules`）は各 dotfiles ディレクトリ直下にしかマッチしない」と書いたが、これは誤りだった。rcm 1.3.6 の `is_excluded` は、dotfiles ディレクトリからの相対パス（毎レベルで累積）と basename の両方にパターンを case マッチする。そのため裸パターンは、深さに関係なく basename が一致したエントリ（ファイルを含む）を刈る。2026-12-28 に `/tmp` のミニリポジトリで `lsrc` を実測して確定した。`tools/*` のようなスラッシュ入りのパターンが効くのは相対パス一致のほうで、`tools/` が dotfiles ディレクトリ直下にあることが前提になる。
+
+- 項目 2 の `node_modules` → `*node_modules*` への変更は、深さ対策としては不要だった。ただし `*node_modules*` は名前の一部に含まれる場合（`node_modules-old` など）も刈るため、現状のまま維持する
+- 同じ誤りを `.claude/rules/rcm.md` に書いていたため、こちらも訂正した（llm-wiki の rcm-excludes-semantics ページは別途確認する）
