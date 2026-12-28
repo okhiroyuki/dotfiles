@@ -15,7 +15,8 @@
     "~/dotfiles/claude/rules/zat.md",
     "~/dotfiles/claude/rules/rtk.md",
     "~/dotfiles/claude/rules/semble.md",
-    "~/dotfiles/claude/rules/web-access.md"
+    "~/dotfiles/claude/rules/web-access.md",
+    "~/dotfiles/claude/rules/gwscli.md"
   ],
   "permission": {
     "external_directory": {

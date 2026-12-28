@@ -53,3 +53,13 @@ description も「login・version 確認・headless 実行の安全手順」向�
   ときは、この ADR と `claude/rules/gwscli.md` の両方を更新する。
 - 手順の詳細を rules 側に書き始めると、スキルとの重複が発生する。rules は
   経路指定に留める。
+
+## 追記（2026-12-28）: OpenCode 側の instructions 漏れを解消
+
+dotfiles整合性点検（2026-12-28）で、`host-private/config/opencode/opencode.jsonc` の
+instructions 配列に `~/dotfiles/claude/rules/gwscli.md` が無いことが判明した。
+この結果、OpenCode 側ではルールが常時コンテキストに載っておらず、「1 ファイルで
+両ハーネスに効く」という結果節の主張が OpenCode では未達だった。
+
+instructions への追加で解消した。決定 3 が想定した配布経路は Claude Code 側の
+CLAUDE.md import のみで、OpenCode は別配線（opencode.jsonc）である点が漏れの原因だった。
