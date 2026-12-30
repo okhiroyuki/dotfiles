@@ -166,20 +166,6 @@
   "shell": "zsh",
   "mcp": {
     "servers": {
-      "1password": {
-        "type": "local",
-        "command": ["/Applications/1Password.app/Contents/MacOS/1password-mcp"],
-        "enabled": true
-      },
-      "changedetection": {
-        "type": "local",
-        "command": [
-          "sh",
-          "-c",
-          "exec $HOME/.local/share/mise/shims/npx -y mcp-remote http://localhost:5050/mcp/v1 --header \"Authorization: Bearer $(security find-generic-password -w -s opencode-changedetection)\""
-        ],
-        "pool": true
-      },
       "browse": {
         "type": "local",
         "command": [
