@@ -180,7 +180,9 @@ export function curlGuard(command: string): CurlGuard {
     if (UNSAFE.test(trimmed)) {
       return { deny: DENY_GUIDE("パイプ・リダイレクト・連結を含む curl は変換できません。単独の ax コマンドに分けてください") }
     }
-    return curlToAx(tokens.slice(start + 1))
+    const result = curlToAx(tokens.slice(start + 1))
+    if (result.deny !== undefined) return { deny: DENY_GUIDE(result.deny) }
+    return result
   }
   // 複合コマンドの中の curl（`cd x && curl ...`）。引数としての curl（rg curl 等）
   // はブロックしない
