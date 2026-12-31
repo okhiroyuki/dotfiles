@@ -9,9 +9,11 @@
 評価セットは次の順で探す。wiki の中身はマシンごとに違うため、
 マシン固有の評価セットは wiki 側(dotfiles の管理外)に置く。
   1. --gold で指定したファイル
-  2. <root>/search_evals.json
+  2. <base>/search_evals.json（base は --base。未指定なら root）
   3. このスクリプトと同じ場所の search_evals.json
-正解ページが root 配下に存在しないケースは「対象外」として的中率に数えない。
+正解ページが base 配下に存在しないケースは「対象外」として的中率に数えない。
+リポジトリ内 ADR(dotfiles/.claude/docs/adr) の評価は
+--base ~/dotfiles --collection dotfiles-adr --gold <adr用gold> で行う。
 
 検索エンジンは --engine で切り替え、同じ評価セットで比べられる。
   llm-wiki : llm-wiki search（qmd の埋め込み検索。使えなければ semble）
@@ -23,6 +25,7 @@ GPU 使用率（ioreg の Device Utilization % を 0.1 秒ごとに標本化）�
 GPU 使用率はマシン全体の値なので、他の GPU 負荷がない状態で測る。
 
 実行: python3 tools/cli/llm-wiki/search_eval.py [--json] [--gold <path>] [--engine <name>]
+      [--base <path>] [--collection <name>]
 """
 
 import argparse
@@ -49,10 +52,10 @@ def get_root() -> Path:
     return Path(proc.stdout.strip()).expanduser()
 
 
-def resolve_gold(arg, root: Path) -> Path:
+def resolve_gold(arg, base: Path) -> Path:
     if arg:
         return Path(arg).expanduser()
-    local = root / GOLD_NAME
+    local = base / GOLD_NAME
     return local if local.is_file() else BUNDLED_GOLD
 
 
@@ -153,16 +156,23 @@ def summarize_metrics(all_metrics):
 
 
 def main() -> int:
+    global QMD_COLLECTION
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", action="store_true", help="機械可読なJSONで出力する")
     ap.add_argument("--flat-gap", type=float, default=0.05,
                     help="top1-top2 スコア差がこの比率以下なら「フラット」とみなす")
     ap.add_argument("--gold", help="評価セットのパス（既定: <root>/search_evals.json、なければ同梱ファイル）")
     ap.add_argument("--engine", choices=sorted(ENGINES), default="semble", help="検索エンジン（既定: semble）")
+    ap.add_argument("--collection", default=QMD_COLLECTION,
+                    help="qmd-vec / qmd-bm25 が検索するコレクション（既定: wiki）")
+    ap.add_argument("--base", help="expected の存在確認と既定goldの起点（既定: root）。"
+                                   "リポジトリ内 ADR など wiki 外の実体を測るときに指定する")
     args = ap.parse_args()
 
     root = get_root()
-    gold_path = resolve_gold(args.gold, root)
+    base = Path(args.base).expanduser() if args.base else root
+    QMD_COLLECTION = args.collection
+    gold_path = resolve_gold(args.gold, base)
     try:
         gold = json.loads(gold_path.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -178,11 +188,11 @@ def main() -> int:
     idle_gpu = gpu_utilization()
 
     for q in gold["queries"]:
-        if q["expected"] is not None and not (root / q["expected"]).is_file():
-            # 別マシンの wiki を前提にしたケース。ここでは測れないので数えない
+        if q["expected"] is not None and not (base / q["expected"]).is_file():
+            # 別マシンの wiki や別の起点を前提にしたケース。ここでは測れないので数えない
             skipped.append(q["query"])
             rows.append({"query": q["query"], "status": "skipped",
-                         "reason": "正解ページが root 配下にない: %s" % q["expected"]})
+                         "reason": "正解ページが base 配下にない: %s" % q["expected"]})
             continue
         results, metrics = run_search(args.engine, q["query"])
         all_metrics.append(metrics)
@@ -238,6 +248,7 @@ def main() -> int:
     load["gpu_idle_pct_before"] = idle_gpu
     if args.json:
         print(json.dumps({"engine": args.engine, "gold": str(gold_path), "root": str(root),
+                          "base": str(base), "collection": QMD_COLLECTION,
                           "load": load,
                           "hit_rate_hitcheck": hit_rate, "topk_rate_hitcheck": topk_rate,
                           "distinct_rate_noisecheck": clean_rate,
@@ -257,22 +268,22 @@ def main() -> int:
             print("  %s: top-1 %d/%d, top-%d 到達 %d/%d" % (
                 kind, sum(r[0] for r in rs), len(rs), TOP_K, sum(r[1] for r in rs), len(rs)))
         if skipped:
-            print("対象外（正解ページがこの wiki にない）: %d 件" % len(skipped))
+            print("対象外（正解ページが base 配下にない）: %d 件" % len(skipped))
         print("負荷: " + json.dumps(load, ensure_ascii=False))
     sys.stdout.flush()
     if skipped and not hits:
-        sys.stderr.write("警告: 正解ケースがすべて対象外です。評価セット %s はこの wiki に合っていません。%s\n"
-                         % (gold_path, next_step_hint(gold_path, root)))
+        sys.stderr.write("警告: 正解ケースがすべて対象外です。評価セット %s は base %s に合っていません。%s\n"
+                         % (gold_path, base, next_step_hint(gold_path, base)))
         return 1
     return 0
 
 
-def next_step_hint(gold_path: Path, root: Path) -> str:
-    local = root / GOLD_NAME
+def next_step_hint(gold_path: Path, base: Path) -> str:
+    local = base / GOLD_NAME
     if not local.is_file():
         return "%s を作ってください。" % local
     if gold_path.resolve() == local.resolve():
-        return "expected のパスが root 相対で実在するページを指しているか見直してください。"
+        return "expected のパスが base 相対で実在するページを指しているか見直してください。"
     return "この wiki 用の評価セット %s があります。--gold を外して実行してください。" % local
 
 
