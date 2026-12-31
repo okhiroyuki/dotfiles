@@ -57,6 +57,8 @@
       "git diff *": "allow",
       "git fetch": "allow",
       "git fetch *": "allow",
+      "git switch": "allow",
+      "git switch *": "allow",
       "git reflog": "allow",
       "git reflog *": "allow",
       "git stash list": "allow",

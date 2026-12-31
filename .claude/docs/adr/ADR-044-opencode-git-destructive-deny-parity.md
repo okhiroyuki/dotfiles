@@ -38,6 +38,7 @@ Claude Code 側の `host-private/claude/settings.json` は、git の破壊的な
 - OpenCode permission は最後のマッチが勝つ。git 系の deny を足すときは、マッチする allow より後ろに置く。
 - deny ルール適用下では、OpenCode のシェルスキャナが解析不能と判定したコマンド（`eval` など）はスキャナエラーで落ちる。deny の追加は、解析不能コマンドによる迂回の余地も狭める。
 - OpenCode 側は `git switch` を allow していない（Claude 側は allow）。`checkout *` deny で switch へ誘導した直後に ask が出るが、OpenCode が元々 commit 等にも ask を課している方針と整合するため許容する。運用で支障が出たら、あらためて allow の追加を検討する。
+  - （2026-12-31 追記）ユーザーの確認で `git switch` / `git switch *` を allow に追加した。この項目は解消済み。
 - 両側の git deny を変えるときは、両ハーネスの設定ファイルを同じ値に揃える。対象は `host-private/config/opencode/opencode.jsonc` と `host-private/claude/settings.json` である。
 
 ## 関連
