@@ -7,7 +7,7 @@ set -e
 # (MCP 登録の remove+add)まで自動で行われる。pin はこの1箇所が真実であり、他の箇所・テスト・
 # eval:semble-model・semble-pin.zsh・renovate.json の matchStrings はここから読む。
 # この行の書式を変えるときは読み取り側すべてと renovate.json を一緒に直すこと。
-SEMBLE_PIN="0.9.2"
+SEMBLE_PIN="0.9.3"
 
 if ! command -v uv >/dev/null 2>&1; then
     echo "uv not found (mise管理下のuvが有効になっているか確認してください)" >&2
