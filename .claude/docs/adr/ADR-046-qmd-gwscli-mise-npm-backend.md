@@ -19,19 +19,22 @@ status: accepted
 3. gwscli pin に `allow_low_downloads = true` を付ける。パッケージの初出版 2026-12-15 が aube の minimumPackageAge（30日）以内であるため
 4. `tools/cli/qmd` ラッパと、zshenv・`zsh/configs/post/mise.zsh` の PATH 維持処理を削除する。npm バックエンド移行により shim 解決は node pin 更新で壊れなくなる一方、ラッパは旧 node 配下の `bin/qmd` 消滅時に即座に失敗する（PATH 先頭・未発見時 exit 127）ため、切り替えと同時に撤去する必要があった
 5. `renovate.json` に pin 行を match する customManager（datasource npm）と、qmd・gwscli を1つの PR にまとめる packageRule（npm-cli グループ）を追加する
+6. （同日追記）qmd pin に `node = "26.15.1"` を付け、qmd の起動 node を固定する。別プロジェクトが古い node を pin した状態で qmd がその node で起動すると、node-llama-cpp のネイティブモジュールで ABI 不一致が起こりうるためである。実測では、PATH 上の node を偽物に差し替えても偽物が一度も呼ばれず、qmd は束縛した node の絶対パスで起動した
+7. （同日追記）node・gitleaks の二重 pin（リポジトリ `mise.toml` とグローバル pin）を、Renovate の customManager で両方を同じ PR に更新する方式にした。片方だけ上げる手動同期の事故を構造的に防ぐためである。両ファイルの sync 注記は「手動で上げるときは両方を変える」に更新した
 
 ## 結果
 
 - `~` と `/tmp` から `command -v qmd`・`command -v gwscli` が mise shim に解決され、`qmd search` が既存の wiki インデックスに対して機能することを実測した（2027-01-02）
 - node 26.15.1 配下の `bin/qmd`・`bin/gwscli` は削除済み。node pin 更新後の `mise prune` で npm CLI が消えなくなる
 - `mise run lint` 通過。`mise run test` の test:claude-hooks 3件の失敗は、変更を stash した状態でも同様に失敗する pre-existing であることを実測で確認した
-- 実装コミットは a481311「feat: qmd・gwscliをmiseのnpmバックエンドに移行」
+- 実装コミットは a481311「feat: qmd・gwscliをmiseのnpmバックエンドに移行」。同日の追加コミットは 7758712（node 束縛）・9aba9ee（二重 pin の Renovate 同期）
+- 既存で失敗していた test:claude-hooks の3件を修正した（628ca2b）。原因は、テストの偽 crit プロセスの argv[0] 偽装が macOS のフレームワーク Python では `ps -o command=` の表示に現れず、`crit_process_alive` が crit と認められないことだった。名前照合をコマンド全体のトークンから basename crit を探す方式に変え、テストは同じ crit パスを引数にも渡すようにした。`mise run check` は lint と全テストが通過する
 
 ## 運用上の注意
 
 - gwscli の `allow_low_downloads = true` は初出版から30日経過（2027-01-14）以降、オプションを外せる
 - qmd を更新して依存 `stdout-update` の版が変わると、aube が再び trust 判定を行うことがある。その際は同じ監査手順で差分を確認し、exclude を最新の package@version に付け替える
-- node pin はリポジトリ `mise.toml` の `[tools]` とグローバル pin で同じ値を保つ（既存の同期注記を維持）
+- node pin はリポジトリ `mise.toml` の `[tools]` とグローバル pin で同じ値を保ち、qmd pin の `node` オプションも同じ値に揃える（Renovate が node・gitleaks は両方を同じ PR に更新する。qmd の node オプションは pin 更新 PR に含まれないため手動で合わせる）
 
 ## 関連
 
