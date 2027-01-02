@@ -65,7 +65,7 @@
   1. 本体 standalone install（上の curl コマンド）
   2. `~/.config/opencode` に package.json + `npm install`
   3. changedetection MCP 用トークンをキーチェーンに登録: `security add-generic-password -a opencode -s opencode-changedetection -U -w "<1Password の ChangeDetection トークン>"`（2026-12-27 に 1Password Environment の FIFO マウントから移行。以後プロンプトなしで接続する）
-  4. gwscli を導入して認可する。README Install の `npm install -g @googleworkspace/gwscli`（qmd と同じく mise node 配下の npm -g）のあと、`gwscli auth login "gmail send_message"` を手動実行（automationの結果連絡のメール送信認可。未実行だと異常時のメールが黙って失敗する）
+  4. gwscli を認可する。gwscli 自体は `mise install` で導入される（`host-private/config/mise/config.toml` の npm バックエンド pin）。`gwscli auth login "gmail send_message"` を手動実行（automationの結果連絡のメール送信認可。未実行だと異常時のメールが黙って失敗する）
   5. `~/.gitconfig.local` を手動作成（git identity の `[user]` セクションなど、マシン別・コミットしたくない上書き。無いと初回 commit が失敗する）
   6. `scripts/opencode-automations-sync.sh`（TUI を開いた状態で実行する。shell action はセッション承認が要る）
   7. Desktop は `brew install --cask opencode-desktop`（Brewfile に含まれる）

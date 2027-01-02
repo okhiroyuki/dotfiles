@@ -36,7 +36,7 @@ env RCRC=$HOME/dotfiles/rcrc rcup -B private
 It then symlinks that `rcrc` to `~/.rcrc`, so later runs need only `rcup -B private`.
 
 Then install the pinned tools and run the first-time setup
-(git hooks, textlint, and the semble CLI):
+(git hooks, textlint, the semble CLI, and the npm CLIs `qmd` / `gwscli`):
 
 ```zsh
 mise install
@@ -48,11 +48,9 @@ Claude Code and OpenCode are not installed by the Brewfile. Install them and fin
 ```zsh
 bash scripts/setup-claude.sh   # Claude Code CLI and plugins
 mise run schedule:plugins      # register the daily plugin-update job (launchd)
-npm install -g @tobilu/qmd@2.9.0   # primary search engine for llm-wiki (version is updated by Renovate)
 qmd update && qmd embed        # build the initial index (10+ min; see tools/cli/llm-wiki/README.md).
                                # Restore the wiki data and corpora first (see host-private/AGENTS.md
                                # checklist item 9) so the index is not built empty
-npm install -g @googleworkspace/gwscli  # mail reports from OpenCode automations (auth step: host-private/AGENTS.md checklist item 4)
 mise run install:scapple       # optional: global CLI used by the scapple skill
 mise run install:bpmn-open     # optional: global CLI used by the bpmn-open skill
 ```
@@ -88,10 +86,10 @@ mise run setup
 machine (for example, a semble version bump updates both the CLI and the
 registered MCP server).
 
-`npm install -g` tools (`qmd`, `gwscli`) are installed under the mise-managed
-node version. The monthly maintenance automation runs `mise prune`, which removes
-tool versions that are no longer in use — after a node pin update, reinstall the
-npm global CLIs with the same commands from the Install section above.
+`qmd` and `gwscli` are npm-backend tools pinned in `host-private/config/mise/config.toml`
+(symlinked as `~/.config/mise/config.toml`), and Renovate updates their pins there.
+They are installed outside the node install, so node pin updates and the monthly
+maintenance automation's `mise prune` do not remove them.
 
 `host-private/` (the private machine's config) is only used when `rcup` is run
 with `-B private`; see [.claude/rules/rcm.md](.claude/rules/rcm.md) (repository-local,

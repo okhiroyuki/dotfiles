@@ -9,3 +9,11 @@
 gitleaks = "8.30.1"
 node = "26.15.1"
 go = "1.27.5"
+# qmd・gwscli は npm バックエンドで node とは別ディレクトリに入る。node pin 更新後の
+# `mise prune` でも消えず、Renovate がこの pin を更新する（renovate.json の customManagers）。
+# qmd は依存 stdout-update@4.1.2（node-llama-cpp 経由の推移依存）が trust downgrade 判定。
+# 4.1.1 との tarball 差分は exports パス修正のみで byte 等価のため承認（2027-01-02 監査）。
+"npm:@tobilu/qmd" = { version = "2.9.0", trust_policy_excludes = ["stdout-update@4.1.2"] }
+# gwscli は初出版 2026-12-15 が aube の minimumPackageAge（30日）以内のため承認。
+# 2027-01-14 以降はオプション不要になり外せる。
+"npm:@googleworkspace/gwscli" = { version = "1.0.0", allow_low_downloads = true }

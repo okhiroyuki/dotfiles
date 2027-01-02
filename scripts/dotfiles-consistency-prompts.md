@@ -13,7 +13,7 @@ OpenCode automation「dotfiles整合性点検」が explore サブエージェ�
 - llm-wiki の設定は `host-private/config/llm-wiki/config.toml` で管理し、rcup が `~/.config/llm-wiki/config.toml` にリンクする。`config set-root` は `--force` なしではリンクを書き換えない。qmd の `wiki` コレクションのパスは生成時に config.toml の root から置換（`%%WIKI_ROOT%%`）し、実行時の不一致警告も入っている
 - `claude/review` は EXCLUDES で配布対象外（ランタイムは `~/dotfiles/claude/review` 直参照）
 - OpenCode インストーラが `opencode.jsonc`（rcup リンク先）に追記する構造は既知・注意書きあり
-- tools/cli/qmd は mise shim 対策のラッパで、PATH は zsh/configs/post/mise.zsh の precmd が維持する
+- qmd・gwscli は `host-private/config/mise/config.toml` の npm バックエンド pin で導入され、PATH は mise shim が供給する（旧 `tools/cli/qmd` ラッパと zshenv・mise.zsh の PATH 維持処理は 2027-01-02 に撤去済み）
 - scapple・bpmn-open は `pnpm add -g .` でのグローバルインストールを意図する
 - ryuzee・bookmeter・tabelog の corpus ディレクトリリンクは `rcrc` の SYMLINK_DIRS（`*references/corpus`）で rcup 管理下に配布される（`7bc9737`。個別366件をディレクトリリンク1本に統一）
 - 3周目・4周目の修正で以下は解消済み: tools/README の拡張節・CLI 表、ルート README の test 内訳、zshenv の未来形コメント、scapple/bpmn-open の cwd 記述、lint:text の不在 glob、AGENTS.md の準自動修復記述、bookmeter README の fetch 記述、semblem 関係の pin 抽出（eval:semble-model・semble-pin.zsh・テスト）、doc-review の root 読み取り、pnpm の source 順序、dangling リンク、record の命令不実行規定

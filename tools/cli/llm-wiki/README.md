@@ -57,13 +57,13 @@ mise run gen:qmd-config
 qmd を入れて最初の埋め込みを作るまでの手順は次のとおりである。最初の `qmd embed` はモデルの取得を含めて 10 分以上かかる。
 
 ```sh
-npm install -g @tobilu/qmd@2.9.0
+mise install   # qmd は host-private/config/mise/config.toml の npm バックエンド pin で入る
 mise run gen:qmd-config
 qmd update
 qmd embed
 ```
 
-版の更新は Renovate が行う（`okhiroyuki/renovate-config` の custom manager がこの README とルート README・`tools/cli/qmd/README.md` の pin を同じ PR で上げる）。新版への更新後は `qmd update && qmd embed` の再実行と、埋め込みの再構築を確認する。
+版の更新は Renovate が行う（`okhiroyuki/renovate-config` の custom manager が `host-private/config/mise/config.toml` の pin を更新する）。新版への更新後は `qmd update && qmd embed` の再実行と、埋め込みの再構築を確認する。
 
 ## コマンド
 

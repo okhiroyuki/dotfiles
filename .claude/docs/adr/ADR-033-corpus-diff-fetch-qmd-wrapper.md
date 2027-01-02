@@ -38,3 +38,5 @@ qmd ラッパは node のバージョンを書かず、`~/.local/share/mise/inst
 - tabelog は実データで48件すべて更新日が一致し、詳細取得0件だった
 - テストは bookmeter 32件・tabelog 23件（差分判定 `should_refetch` の5件を追加）を通過した
 - 両CLIとも `--full` で全件再構築でき、差分が破損した場合の保険になる
+
+- （追記 2027-01-02）qmd ラッパは撤去済み。qmd を mise の npm バックエンド（`host-private/config/mise/config.toml` の `npm:@tobilu/qmd` pin）に移行したため、node とは別ディレクトリにインストールされ shim が安定して解決する。zshenv・zsh/configs/post/mise.zsh の PATH 維持処理も削除した。aube の trust policy により `trust_policy_excludes = ["stdout-update@4.1.2"]`（node-llama-cpp 経由の推移依存。4.1.1 との tarball 差分は exports パス修正のみで byte 等価と監査済み）を pin に付けている

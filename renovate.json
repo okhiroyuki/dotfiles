@@ -5,6 +5,26 @@
   "customManagers": [
     {
       "customType": "regex",
+      "description": "qmd のバージョン固定を更新する（host-private/config/mise/config.toml の npm バックエンド pin を真実とする）",
+      "managerFilePatterns": [
+        "/^host-private/config/mise/config\\.toml$/"
+      ],
+      "matchStrings": ["\"npm:@tobilu/qmd\" = \\{ version = \"(?<currentValue>[0-9][0-9.]*)\""],
+      "depNameTemplate": "@tobilu/qmd",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "description": "gwscli のバージョン固定を更新する（host-private/config/mise/config.toml の npm バックエンド pin を真実とする）",
+      "managerFilePatterns": [
+        "/^host-private/config/mise/config\\.toml$/"
+      ],
+      "matchStrings": ["\"npm:@googleworkspace/gwscli\" = \\{ version = \"(?<currentValue>[0-9][0-9.]*)\""],
+      "depNameTemplate": "@googleworkspace/gwscli",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
       "description": "sembleバージョン固定を更新する（install-semble.sh の SEMBLE_PIN を真実とし、CLI・モデル・MCP 登録とテスト・eval タスク・semble-pin.zsh は同じ値を読む。pin を変数化したため matchStrings は SEMBLE_PIN 行を見る）",
       "managerFilePatterns": [
         "/^scripts/install-semble\\.sh$/"
@@ -19,6 +39,11 @@
       "description": "semble の pin 更新を1つのPRにまとめる",
       "matchPackageNames": ["semble"],
       "groupName": "semble"
+    },
+    {
+      "description": "qmd・gwscli の npm pin 更新を1つのPRにまとめる",
+      "matchPackageNames": ["@tobilu/qmd", "@googleworkspace/gwscli"],
+      "groupName": "npm-cli"
     }
   ]
 }

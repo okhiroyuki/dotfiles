@@ -10,15 +10,16 @@ dotfiles 管理下に置く、自作の CLI ツール・エディタ/ブラウ�
 
 ## CLIツール（`cli/`）
 
-各ディレクトリの README にセットアップ・使い方を書いてある。scapple・bpmn-open はビルドとグローバルインストールが要る。llm-wiki・bookmeter はビルド不要で、PATH への追加は zshenv が担う。qmd だけはビルド不要のラッパで、本体の `npm install -g @tobilu/qmd` が別途必要。
+各ディレクトリの README にセットアップ・使い方を書いてある。scapple・bpmn-open はビルドとグローバルインストールが要る。llm-wiki・bookmeter はビルド不要で、PATH への追加は zshenv が担う。
 
-| ツール                                 | 役割                                                                                                                           |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| [`scapple`](cli/scapple/README.md)     | Scapple の `.scap` ファイルを構造化 JSON に変換する CLI                                                                        |
-| [`llm-wiki`](cli/llm-wiki/README.md)   | LLM-wiki（llm-wiki の設定で決まる保存先）の配管 CLI。蓄積・検索・再インデックス                                                |
-| [`bookmeter`](cli/bookmeter/README.md) | 読書メーターの読了・感想を取得し、CSV・Markdown・統計を生成する CLI。PATH は zshenv が設定                                     |
-| [`bpmn-open`](cli/bpmn-open/README.md) | BPMN ファイルをブラウザの編集画面で開き、同じファイルへ保存する CLI。Zed のタスクから使う                                      |
-| [`qmd`](cli/qmd/qmd)                   | mise 管理の node 配下にインストールされた qmd を起動するラッパ（mise shim 対策）。PATH は zsh/configs/post/mise.zsh が維持する |
+| ツール                                 | 役割                                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [`scapple`](cli/scapple/README.md)     | Scapple の `.scap` ファイルを構造化 JSON に変換する CLI                                    |
+| [`llm-wiki`](cli/llm-wiki/README.md)   | LLM-wiki（llm-wiki の設定で決まる保存先）の配管 CLI。蓄積・検索・再インデックス            |
+| [`bookmeter`](cli/bookmeter/README.md) | 読書メーターの読了・感想を取得し、CSV・Markdown・統計を生成する CLI。PATH は zshenv が設定 |
+| [`bpmn-open`](cli/bpmn-open/README.md) | BPMN ファイルをブラウザの編集画面で開き、同じファイルへ保存する CLI。Zed のタスクから使う  |
+
+qmd はここでは管理しない。npm バックエンドのツールとして `host-private/config/mise/config.toml` の pin で導入する（旧 `tools/cli/qmd` ラッパは 2027-01-02 に撤去）。
 
 ほかに `host-private/tools/cli/tabelog`（食べログ投稿取得 CLI。private 側のため本 README では扱わない。PATH は zshenv が設定）もある。
 
