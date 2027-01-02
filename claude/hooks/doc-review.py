@@ -135,7 +135,14 @@ def crit_dir() -> Path:
 
 
 def crit_process_alive(pid: object) -> bool:
-    """pid のプロセスが生きていて、crit であるかを返す。pid の再利用で誤判定しないよう名前も見る。"""
+    """pid のプロセスが生きていて、crit であるかを返す。pid の再利用で誤判定しないよう名前も見る。
+
+    インタプリタ経由の起動では argv[0] が ps の表示に出ない環境がある（macOS の
+    フレームワーク Python など）ため、コマンド全体のトークンから basename が
+    crit のものを探す。cron 経由など PATH で起動された crit は basename 一致で
+    捕まる。crit という名前のファイルを引数に持つ別プロセスを誤認しうるが、
+    それは crit のセッション記録が残っている場合に限る。
+    """
     if not isinstance(pid, int) or pid <= 0:
         return False
     try:
@@ -153,8 +160,8 @@ def crit_process_alive(pid: object) -> bool:
         )
     except (OSError, subprocess.SubprocessError):
         return False
-    command = result.stdout.strip().split(" ", 1)[0]
-    return Path(command).name == "crit"
+    command = result.stdout.strip().split()
+    return any(Path(tok).name == "crit" for tok in command)
 
 
 def _read_json_dict(path: Path) -> dict:

@@ -595,10 +595,14 @@ class CritReviewGateTest(unittest.TestCase):
         self.other.write_text("あいうえおかきくけこ" * 10, encoding="utf-8")
         self.crit = root / "crit-data"
         (self.crit / "sessions").mkdir(parents=True)
-        # ps に crit と見える長命プロセスを、argv[0] を crit にした Python で起動する。
-        # sleep へのリンクは、呼び出し名で動作を変える coreutils（Linux）ではすぐ終了する。
+        # ps に crit と見える長命プロセスを Python で起動する。argv[0] を crit にして
+        # Linux の ps（argv[0] を表示する）でも crit と見えるようにする。macOS の
+        # フレームワーク Python は argv[0] を表示しないため、同じパスを引数にも渡して
+        # ps の表示に crit を含める。sleep へのリンクは、呼び出し名で動作を変える
+        # coreutils（Linux）ではすぐ終了する。
         self.proc = subprocess.Popen(
-            [str(root / "bin" / "crit"), "-c", "import time; time.sleep(60)"],
+            [str(root / "bin" / "crit"), "-c", "import time; time.sleep(60)",
+             str(root / "bin" / "crit")],
             executable=sys.executable,
         )
         self.assertTrue(gate_mod.crit_process_alive(self.proc.pid))
