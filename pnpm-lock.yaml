@@ -39,8 +39,8 @@ importers:
   tools/textlint:
     dependencies:
       '@textlint-ja/textlint-rule-preset-ai-writing':
-        specifier: 1.7.3
-        version: 1.7.3
+        specifier: 1.7.4
+        version: 1.7.4
       textlint:
         specifier: 16.2.5
         version: 16.2.5
@@ -271,8 +271,8 @@ packages:
     resolution: {integrity: sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q==}
     engines: {node: '>=8.0.0'}
 
-  '@textlint-ja/textlint-rule-preset-ai-writing@1.7.3':
-    resolution: {integrity: sha512-Xro4c8IwxibgegrbiCAFeFjICfM7EIyfbDflhy4iRtgiBRqBc6BAzQr04q0Q4gFdrLp8T52TVqT/kt764EsI0A==}
+  '@textlint-ja/textlint-rule-preset-ai-writing@1.7.4':
+    resolution: {integrity: sha512-7GPnIgIHKH8LX+Dn81LEgT3xwVE9GKWHxxoqXOpFTjwBPLNSdgomxh/+VMhKmLGR0kPttMcJvfK9R/SuUYtt2g==}
 
   '@textlint-rule/textlint-rule-no-invalid-control-character@3.0.0':
     resolution: {integrity: sha512-2o9n4z49ntSPtJPlcJtxakyB4dAg2MKSvR9ZCZEHjye0ee27oWYzK6yHz2HjsXQqt9VeCwxNHDOIGIx2CQX0Dw==}
@@ -1776,7 +1776,7 @@ snapshots:
 
   '@opentelemetry/api@1.9.1': {}
 
-  '@textlint-ja/textlint-rule-preset-ai-writing@1.7.3':
+  '@textlint-ja/textlint-rule-preset-ai-writing@1.7.4':
     dependencies:
       '@textlint/regexp-string-matcher': 2.0.4
       kuromojin: 3.1.0
