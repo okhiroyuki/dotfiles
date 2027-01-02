@@ -1,6 +1,7 @@
 # グローバル（リポジトリ外でも使う）ツールのpin。rcup -B private で ~/.config/mise/config.toml にリンクされる。
-# node の pin はリポジトリ側の mise.toml [tools] と同じ値を保つこと（片方だけ上げると
-# プロジェクト配下のタスク・hook とグローバルツールで版が割れる）。
+# node・gitleaks はリポジトリ側 mise.toml [tools] にも同じ pin がある。Renovate が両方を
+# 同じ PR に更新する（renovate.json の customManagers）。片方だけ上げるとプロジェクト配下の
+# タスク・hook とグローバルツールで版が割れるため、手動で上げるときは両方を変えること。
 # `mise settings set` 等の mise 自身の書き込みコマンドはこのリンク先に書き得るため、
 # 実行後は git diff を確認して意図しない追記を取り込むか戻す。
 # なお `git config --global` は include 先（~/.gitconfig.local）ではなくこのリンク元（~/.gitconfig）

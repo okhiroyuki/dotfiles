@@ -5,6 +5,28 @@
   "customManagers": [
     {
       "customType": "regex",
+      "description": "node の pin をリポジトリ mise.toml とグローバル pin（host-private/config/mise/config.toml）の両方を同じ PR で更新する（二重 pin の版割れを防ぐ）",
+      "managerFilePatterns": [
+        "/^mise\\.toml$/",
+        "/^host-private/config/mise/config\\.toml$/"
+      ],
+      "matchStrings": ["(?m)^node = \"(?<currentValue>[0-9][0-9.]*)\""],
+      "depNameTemplate": "node",
+      "datasourceTemplate": "node"
+    },
+    {
+      "customType": "regex",
+      "description": "gitleaks の pin をリポジトリ mise.toml とグローバル pin の両方を同じ PR で更新する（二重 pin の版割れを防ぐ）",
+      "managerFilePatterns": [
+        "/^mise\\.toml$/",
+        "/^host-private/config/mise/config\\.toml$/"
+      ],
+      "matchStrings": ["(?m)^gitleaks = \"(?<currentValue>[0-9][0-9.]*)\""],
+      "depNameTemplate": "gitleaks",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
       "description": "qmd のバージョン固定を更新する（host-private/config/mise/config.toml の npm バックエンド pin を真実とする）",
       "managerFilePatterns": [
         "/^host-private/config/mise/config\\.toml$/"

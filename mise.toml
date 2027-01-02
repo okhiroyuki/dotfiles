@@ -3,7 +3,8 @@
 # actionlint・yamllint・uv のみメジャー固定（メジャー内の最新パッチは取り込まれる）。
 # 新しいメジャーへ上げたいときはここを更新する。
 [tools]
-# node の pin は host-private/config/mise/config.toml（グローバル pin）と同じ値を保つこと。
+# node・gitleaks は host-private/config/mise/config.toml（グローバル pin）にも同じ pin がある。
+# Renovate が renovate.json の customManager で両方を同じ PR に更新する。手動で上げるときは両方を変えること。
 node = "26.15.1"
 pnpm = "12.31.0"
 python = "3.15.3"
